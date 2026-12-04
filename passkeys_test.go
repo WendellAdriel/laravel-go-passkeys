@@ -1,6 +1,7 @@
 package passkeys_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +11,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
+	"go.laravel.com/schema"
 
 	passkeys "github.com/WendellAdriel/laravel-go-passkeys"
 )
@@ -73,6 +75,10 @@ func TestAMisconfigurationStopsTheApplication(t *testing.T) {
 			packages: []laravel.Package{passkeys.New(func(cfg *passkeys.Config[User]) { cfg.AllowedOrigins = nil })},
 			want:     "PASSKEYS_ALLOWED_ORIGINS",
 		},
+		"no user handle secret": {
+			packages: []laravel.Package{passkeys.New(func(cfg *passkeys.Config[User]) { cfg.UserHandleSecret = "" })},
+			want:     "PASSKEYS_USER_HANDLE_SECRET",
+		},
 		"a timeout that isn't positive": {
 			packages: []laravel.Package{passkeys.New[User]()},
 			env:      map[string]string{"PASSKEYS_TIMEOUT": "0s"},
@@ -104,6 +110,29 @@ func TestAMisconfigurationStopsTheApplication(t *testing.T) {
 	}
 }
 
+func TestTheMigrationKeepsATableThePHPPackageCreated(t *testing.T) {
+	phpMigration := db.Migration{
+		Name: "2025_06_01_120000_create_passkeys_table",
+		Run: func(ctx context.Context) error {
+			return schema.Create(ctx, "passkeys", func(table *schema.Blueprint) {
+				table.ID()
+				table.ForeignID("user_id").Constrained().CascadeOnDelete()
+				table.String("name")
+				table.String("credential_id").Unique()
+				table.JSON("credential")
+				table.Timestamp("last_used_at").Nullable()
+				table.Timestamps()
+			})
+		},
+	}
+
+	client := newApp(t, laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+		options.Migrations = append(options.Migrations, phpMigration)
+	}))
+
+	client.AssertDatabaseEmpty("passkeys")
+}
+
 func TestPasskeysDisappearWithTheirUser(t *testing.T) {
 	client := newApp(t)
 	ctx := client.Context()
@@ -112,11 +141,11 @@ func TestPasskeysDisappearWithTheirUser(t *testing.T) {
 	if err := model.Create(ctx, &user); err != nil {
 		t.Fatal(err)
 	}
-	passkey := passkeys.Passkey{UserID: user.ID, Name: "MacBook", CredentialID: "abc", Credential: db.NewJSON(passkeys.Credential{ID: []byte("abc")})}
+	passkey := passkeys.Passkey{UserID: user.ID, Name: "MacBook", CredentialID: "abc", Credential: db.NewJSON(credential("abc"))}
 	if err := model.Create(ctx, &passkey); err != nil {
 		t.Fatal(err)
 	}
-	duplicate := passkeys.Passkey{UserID: user.ID, Name: "Copy", CredentialID: "abc", Credential: db.NewJSON(passkeys.Credential{})}
+	duplicate := passkeys.Passkey{UserID: user.ID, Name: "Copy", CredentialID: "abc", Credential: db.NewJSON(credential("abc"))}
 	if err := model.Create(ctx, &duplicate); err == nil {
 		t.Error("created a second passkey with the same credential ID")
 	}
@@ -125,4 +154,9 @@ func TestPasskeysDisappearWithTheirUser(t *testing.T) {
 		t.Fatal(err)
 	}
 	client.AssertDatabaseEmpty("passkeys")
+}
+
+// credential returns a stored credential with id.
+func credential(id string) passkeys.Credential {
+	return passkeys.Credential{ID: []byte(id), Type: "public-key", PublicKey: []byte("key"), UserHandle: []byte("handle")}
 }

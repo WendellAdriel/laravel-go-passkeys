@@ -12,8 +12,14 @@ import (
 // usersTable and disappear with them.
 func migration(usersTable string) db.Migration {
 	return db.Migration{
-		Name: "2024_01_01_000000_create_passkeys_table",
+		Name: "2026_12_04_000000_create_passkeys_table",
 		Run: func(ctx context.Context) error {
+			// A database that Laravel's PHP passkeys package migrated already has the table.
+			exists, err := schema.HasTable(ctx, "passkeys")
+			if err != nil || exists {
+				return err
+			}
+
 			return schema.Create(ctx, "passkeys", func(table *schema.Blueprint) {
 				table.ID()
 				table.ForeignID("user_id").References(usersTable).CascadeOnDelete()
