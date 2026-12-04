@@ -11,27 +11,54 @@ import (
 	"go.laravel.com/web"
 )
 
+// credential is a public key credential as the browser sends it.
+type credential struct {
+	ID                      string         `json:"id"`
+	RawID                   string         `json:"rawId"`
+	Type                    string         `json:"type"`
+	Response                map[string]any `json:"response"`
+	AuthenticatorAttachment string         `json:"authenticatorAttachment,omitempty"`
+	ClientExtensionResults  map[string]any `json:"clientExtensionResults,omitempty"`
+}
+
+// rules returns the rules of c, a form's credential field, as Laravel's
+// passkeys package checks it.
+func (c *credential) rules() []validation.FieldRules {
+	return []validation.FieldRules{
+		rule.Field(c, rule.Required),
+		rule.Field(&c.ID, rule.Required),
+		rule.Field(&c.RawID, rule.Required),
+		rule.Field(&c.Type, rule.Required, rule.In("public-key")),
+		rule.Field(&c.Response, rule.Required),
+	}
+}
+
+// json returns c as the JSON the browser sent. Encoding strings and maps
+// decoded from JSON can't fail.
+func (c *credential) json() json.RawMessage {
+	data, _ := json.Marshal(c)
+
+	return data
+}
+
 // verification is the input of a login or confirmation.
 type verification struct {
-	Credential map[string]any `json:"credential"`
-	Remember   bool           `json:"remember"`
+	Credential credential `json:"credential"`
+	Remember   bool       `json:"remember"`
 }
 
 func (f *verification) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Credential, rule.Required))
+	return validation.For(f, f.Credential.rules()...)
 }
 
 // registration is the input of a new passkey.
 type registration struct {
-	Name       string         `json:"name"`
-	Credential map[string]any `json:"credential"`
+	Name       string     `json:"name"`
+	Credential credential `json:"credential"`
 }
 
 func (f *registration) Rules() validation.Rules {
-	return validation.For(f,
-		rule.Field(&f.Name, rule.Required, rule.Max(255)),
-		rule.Field(&f.Credential, rule.Required),
-	)
+	return validation.For(f, append(f.Credential.rules(), rule.Field(&f.Name, rule.Required, rule.Max(255)))...)
 }
 
 func (p *Passkeys[U]) loginOptions(r *web.Request) *web.Response {
@@ -43,7 +70,7 @@ func (p *Passkeys[U]) login(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	user, passkey, err := p.Verify(r, nil, marshal(form.Credential))
+	user, passkey, err := p.Verify(r, nil, form.Credential.json())
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -70,7 +97,7 @@ func (p *Passkeys[U]) confirm(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if _, _, err := p.Verify(r, r.User[U](), marshal(form.Credential)); err != nil {
+	if _, _, err := p.Verify(r, r.User[U](), form.Credential.json()); err != nil {
 		return web.Fail(err)
 	}
 	MarkConfirmed(r)
@@ -91,7 +118,7 @@ func (p *Passkeys[U]) store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	passkey, err := p.Store(r, r.User[U](), form.Name, marshal(form.Credential))
+	passkey, err := p.Store(r, r.User[U](), form.Name, form.Credential.json())
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -142,14 +169,4 @@ func redirectResponse(r *web.Request, to string) *web.Response {
 	}
 
 	return web.Redirect(to)
-}
-
-// marshal returns the credential a form bound as the JSON the browser sent.
-func marshal(credential map[string]any) json.RawMessage {
-	data, err := json.Marshal(credential)
-	if err != nil {
-		return nil
-	}
-
-	return data
 }
