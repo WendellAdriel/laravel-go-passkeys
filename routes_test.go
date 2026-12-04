@@ -272,6 +272,17 @@ func TestTheThrottleCountsRequestsThatNeedAConfirmation(t *testing.T) {
 	acting.GetJSON("/user/passkeys/options").AssertTooManyRequests()
 }
 
+func TestTheThrottleCountsSignedInUsersOnTheLoginRoutes(t *testing.T) {
+	client := newApp(t)
+	user := createUser(t, client, "taylor@example.com")
+	acting := client.ActingAs(&user).WithoutRedirects()
+
+	for range 6 {
+		acting.GetJSON("/passkeys/login/options").AssertFound()
+	}
+	acting.GetJSON("/passkeys/login/options").AssertTooManyRequests()
+}
+
 func TestDeletingPasskeysIsntThrottled(t *testing.T) {
 	client := newApp(t)
 	user := createUser(t, client, "taylor@example.com")

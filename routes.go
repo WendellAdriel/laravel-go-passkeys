@@ -42,9 +42,7 @@ func (p *Passkeys[U]) Routes(route *routing.Router) {
 			route.Get("/passkeys/confirm/options", p.confirmationOptions).Name("passkey.confirm-options")
 			route.Post("/passkeys/confirm", p.confirm).Name("passkey.confirm")
 		})
-		// The throttle counts the attempts the management middleware turns away
-		// too, as Laravel's middleware priority does.
-		route.Middleware(p.throttled()...).Middleware(p.config.ManagementMiddleware...).Group(func(route *routing.Router) {
+		route.Middleware(p.throttled(p.config.ManagementMiddleware...)...).Group(func(route *routing.Router) {
 			route.Get("/user/passkeys/options", p.registrationOptions).Name("passkey.registration-options")
 			route.Post("/user/passkeys", p.store).Name("passkey.store")
 		})
@@ -52,11 +50,13 @@ func (p *Passkeys[U]) Routes(route *routing.Router) {
 	})
 }
 
-// throttled returns middleware followed by the throttle, when there is one.
+// throttled returns the throttle, when there is one, followed by middleware.
+// The throttle comes first so it also counts the requests middleware turns
+// away, as the PHP package does under the web group.
 func (p *Passkeys[U]) throttled(middleware ...web.Middleware) []web.Middleware {
 	if p.config.Throttle == nil {
 		return middleware
 	}
 
-	return append(middleware, p.config.Throttle)
+	return append([]web.Middleware{p.config.Throttle}, middleware...)
 }
