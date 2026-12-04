@@ -261,6 +261,17 @@ func TestTheRoutesAllowSixRequestsAMinute(t *testing.T) {
 	client.GetJSON("/passkeys/login/options").AssertTooManyRequests()
 }
 
+func TestTheThrottleCountsRequestsThatNeedAConfirmation(t *testing.T) {
+	client := newApp(t)
+	user := createUser(t, client, "taylor@example.com")
+	acting := client.ActingAs(&user)
+
+	for range 6 {
+		acting.GetJSON("/user/passkeys/options").AssertStatus(http.StatusLocked)
+	}
+	acting.GetJSON("/user/passkeys/options").AssertTooManyRequests()
+}
+
 func TestDeletingPasskeysIsntThrottled(t *testing.T) {
 	client := newApp(t)
 	user := createUser(t, client, "taylor@example.com")

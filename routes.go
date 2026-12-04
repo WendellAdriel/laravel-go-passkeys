@@ -42,7 +42,9 @@ func (p *Passkeys[U]) Routes(route *routing.Router) {
 			route.Get("/passkeys/confirm/options", p.confirmationOptions).Name("passkey.confirm-options")
 			route.Post("/passkeys/confirm", p.confirm).Name("passkey.confirm")
 		})
-		route.Middleware(p.throttled(p.config.ManagementMiddleware...)...).Group(func(route *routing.Router) {
+		// The throttle counts the attempts the management middleware turns away
+		// too, as Laravel's middleware priority does.
+		route.Middleware(p.throttled()...).Middleware(p.config.ManagementMiddleware...).Group(func(route *routing.Router) {
 			route.Get("/user/passkeys/options", p.registrationOptions).Name("passkey.registration-options")
 			route.Post("/user/passkeys", p.store).Name("passkey.store")
 		})
