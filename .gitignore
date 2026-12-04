@@ -2,7 +2,6 @@
 /.amp/portals/*
 /.amp/in/
 /.amp/services.yaml
-/demos/
 /node_modules/
 /docs/.vitepress/cache/
 /docs/.vitepress/dist/
