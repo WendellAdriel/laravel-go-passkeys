@@ -59,6 +59,13 @@ func options(configure ...func(cfg *passkeys.Config[User])) laravel.Options {
 	}
 }
 
+// configured installs the package with configure.
+func configured(configure ...func(cfg *passkeys.Config[User])) laraveltest.Option {
+	return laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+		options.Packages = []laravel.Package{passkeys.New(configure...)}
+	})
+}
+
 func newApp(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 	t.Helper()
 
