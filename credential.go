@@ -5,6 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+
+	"github.com/go-webauthn/webauthn/protocol"
+	"github.com/go-webauthn/webauthn/webauthn"
+	"github.com/google/uuid"
 )
 
 // Credential is the public key credential stored with a passkey. Its JSON form
@@ -144,4 +148,76 @@ func nullAsEmpty(raw json.RawMessage) json.RawMessage {
 	}
 
 	return raw
+}
+
+// credentialFrom returns the credential to store for a passkey that
+// created, whose authenticator keeps userHandle.
+func credentialFrom(created *webauthn.Credential, userHandle []byte) Credential {
+	transports := make([]string, 0, len(created.Transport))
+	for _, transport := range created.Transport {
+		transports = append(transports, string(transport))
+	}
+	aaguid, err := uuid.FromBytes(created.Authenticator.AAGUID)
+	if err != nil {
+		aaguid = uuid.Nil
+	}
+
+	return Credential{
+		ID:              created.ID,
+		Type:            string(protocol.PublicKeyCredentialType),
+		Transports:      transports,
+		AttestationType: created.AttestationType,
+		AAGUID:          aaguid.String(),
+		PublicKey:       created.PublicKey,
+		UserHandle:      userHandle,
+		Counter:         created.Authenticator.SignCount,
+		BackupEligible:  &created.Flags.BackupEligible,
+		BackupStatus:    &created.Flags.BackupState,
+		UVInitialized:   &created.Flags.UserVerified,
+	}
+}
+
+// webauthn returns the credential as the WebAuthn ceremonies see it. A flag
+// the record doesn't hold takes the value the authenticator reported now.
+func (c Credential) webauthn(reported protocol.AuthenticatorFlags) webauthn.Credential {
+	aaguid, err := uuid.Parse(c.AAGUID)
+	if err != nil {
+		aaguid = uuid.Nil
+	}
+	transports := make([]protocol.AuthenticatorTransport, 0, len(c.Transports))
+	for _, transport := range c.Transports {
+		transports = append(transports, protocol.AuthenticatorTransport(transport))
+	}
+
+	return webauthn.Credential{
+		ID:              c.ID,
+		PublicKey:       c.PublicKey,
+		AttestationType: c.AttestationType,
+		Transport:       transports,
+		Flags: webauthn.CredentialFlags{
+			UserPresent:    true,
+			UserVerified:   flagOr(c.UVInitialized, reported.HasUserVerified()),
+			BackupEligible: flagOr(c.BackupEligible, reported.HasBackupEligible()),
+			BackupState:    flagOr(c.BackupStatus, reported.HasBackupState()),
+		},
+		Authenticator: webauthn.Authenticator{AAGUID: aaguid[:], SignCount: c.Counter},
+	}
+}
+
+// used returns the credential after a verification that validated reports.
+func (c Credential) used(validated *webauthn.Credential) Credential {
+	c.Counter = validated.Authenticator.SignCount
+	c.BackupEligible = &validated.Flags.BackupEligible
+	c.BackupStatus = &validated.Flags.BackupState
+	c.UVInitialized = &validated.Flags.UserVerified
+
+	return c
+}
+
+func flagOr(flag *bool, fallback bool) bool {
+	if flag == nil {
+		return fallback
+	}
+
+	return *flag
 }
