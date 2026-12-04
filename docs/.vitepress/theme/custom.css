@@ -83,6 +83,12 @@
   border-left: 4px solid var(--kr-brass);
 }
 
+/* Keep the anchor beside the title, clear of the brass notch. */
+.vp-doc h2 .header-anchor {
+  top: 8px;
+  margin-left: calc(-0.87em - 12px);
+}
+
 /* Feature cards are tags on a ring: rounded top, punched hole. */
 .VPFeature {
   position: relative;
@@ -144,69 +150,164 @@
   border-radius: 4px;
 }
 
-/* The ceremony strip under the hero. */
-.kr-ceremony {
+/* The showcase under the hero: two key tags on a brass ring, then the login steps. */
+.kr-showcase {
   max-width: 1152px;
   margin: 8px auto 0;
-  padding: 0 24px 32px;
+  padding: 0 24px 40px;
 }
 
-.kr-ceremony-label {
+.kr-label {
   font-family: var(--vp-font-family-mono);
   font-size: 12px;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   color: var(--kr-brass);
-  margin-bottom: 12px;
+  margin: 0 0 14px;
 }
 
-.kr-ceremony ol {
+.kr-ring {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  padding-top: 26px;
+  margin-bottom: 44px;
+}
+
+/* The brass ring both tags hang from. */
+.kr-ring::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: calc((100% - 32px) / 4 - 1.5px);
+  right: calc((100% - 32px) / 4 - 1.5px);
+  height: 49px;
+  border: 3px solid var(--kr-brass);
+  border-bottom: none;
+  border-radius: 999px 999px 0 0;
+}
+
+.kr-tag {
+  position: relative;
+  margin: 0;
+  min-width: 0;
+  padding: 40px 26px 24px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 34px 34px 14px 14px;
+  background: var(--vp-c-bg-alt);
+  box-shadow: 0 22px 40px -30px rgba(20, 51, 43, 0.55);
+}
+
+.kr-tag-hole {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border-radius: 50%;
+  border: 3px solid var(--kr-brass);
+  background: var(--vp-c-bg);
+}
+
+.kr-tag figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px dashed var(--vp-c-divider);
+}
+
+.kr-tag figcaption strong {
+  font-family: var(--kr-font-display);
+  font-size: 22px;
+  color: var(--kr-forest);
+}
+
+.kr-tag figcaption span {
+  font-family: var(--vp-font-family-mono);
+  font-size: 12px;
+  color: var(--kr-brass);
+}
+
+.kr-tag pre {
+  margin: 0;
+  overflow-x: auto;
+}
+
+.kr-tag code {
+  font-family: var(--vp-font-family-mono);
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--vp-c-text-1);
+}
+
+/* The login steps sit on one brass line, like keys on a chain. */
+.kr-steps {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+  gap: 24px;
   list-style: none;
   margin: 0;
   padding: 0;
-  counter-reset: none;
 }
 
-.kr-ceremony li {
-  position: relative;
-  padding: 18px 18px 18px 56px;
-  border: 1px dashed var(--vp-c-divider);
-  border-radius: 12px;
-}
-
-.kr-ceremony-index {
+.kr-steps::before {
+  content: '';
   position: absolute;
-  top: 16px;
-  left: 16px;
+  top: 17px;
+  left: 18px;
+  right: calc((100% - 48px) / 3 - 18px);
+  border-top: 2px dashed var(--kr-brass);
+  opacity: 0.6;
+}
+
+.kr-steps li {
+  position: relative;
+  padding-top: 50px;
+}
+
+.kr-step-index {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   font-family: var(--kr-font-display);
   font-weight: 700;
   color: var(--vp-c-bg);
   background: var(--kr-brass);
+  box-shadow: 0 0 0 6px var(--vp-c-bg);
 }
 
-.kr-ceremony code {
+.kr-steps code {
   font-size: 13px;
   color: var(--vp-c-brand-1);
 }
 
-.kr-ceremony p {
+.kr-steps p {
   margin: 6px 0 0;
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--vp-c-text-2);
 }
 
 @media (max-width: 768px) {
-  .kr-ceremony ol {
+  .kr-ring,
+  .kr-steps {
     grid-template-columns: 1fr;
+  }
+
+  .kr-ring::before,
+  .kr-steps::before {
+    display: none;
   }
 
   .VPHero .name {
@@ -217,8 +318,4 @@
 .VPHero .name,
 .VPHero .text {
   text-wrap: balance;
-}
-
-.dark .kr-ceremony li {
-  border-color: #3b544b;
 }
