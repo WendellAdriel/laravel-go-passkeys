@@ -1,0 +1,14 @@
+# Changelog
+
+Here's an overview of the features in each release of the package.
+
+## 0.1.0
+
+* Initial release of Laravel Go Passkeys.
+* Register, log in, confirm, and delete passkeys through the routes that the `@laravel/passkeys` client calls.
+* Require a recent confirmation to add or delete passkeys with the `RequireConfirmation` middleware, and mark users confirmed with `MarkConfirmed`.
+* Throttle the routes, replace their responses, and refuse logins with `AuthorizeLogin`.
+* Run the ceremonies from your own handlers with `RegistrationOptions`, `Store`, `VerificationOptions`, `Verify`, `List`, and `Delete`.
+* Dispatch the `Registered`, `Verified`, and `Deleted` events.
+* Name each passkey's authenticator, such as iCloud Keychain, with its icon.
+* Store passkeys and user handles the way Laravel's PHP passkeys package does, so both can share one database.

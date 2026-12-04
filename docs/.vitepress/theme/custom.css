@@ -1,0 +1,224 @@
+/* Keyring: deep forest green and brass, with serif headings like an engraved key tag. */
+:root {
+  --vp-font-family-base: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --vp-font-family-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --kr-font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+
+  --kr-brass: #a8741a;
+  --kr-brass-soft: rgba(196, 140, 40, 0.16);
+  --kr-forest: #14332b;
+
+  --vp-c-brand-1: #1f6b55;
+  --vp-c-brand-2: #26806a;
+  --vp-c-brand-3: #2f9a7f;
+  --vp-c-brand-soft: rgba(38, 128, 106, 0.14);
+
+  --vp-c-bg: #fbf8f1;
+  --vp-c-bg-alt: #f3eee2;
+  --vp-c-bg-soft: #efe8d8;
+  --vp-c-divider: #e2d9c4;
+
+  --vp-home-hero-name-color: var(--kr-forest);
+  --vp-home-hero-image-background-image: conic-gradient(from 210deg, rgba(196, 140, 40, 0.45), rgba(38, 128, 106, 0.4), rgba(196, 140, 40, 0.45));
+  --vp-home-hero-image-filter: blur(64px);
+
+  --vp-button-brand-bg: var(--kr-forest);
+  --vp-button-brand-hover-bg: #1f4a3e;
+  --vp-button-brand-active-bg: #0e241e;
+
+  --vp-custom-block-tip-bg: var(--kr-brass-soft);
+  --vp-custom-block-tip-border: transparent;
+}
+
+.dark {
+  --kr-brass: #e0b35a;
+  --kr-brass-soft: rgba(224, 179, 90, 0.14);
+  --kr-forest: #e6dcc2;
+
+  --vp-c-bg: #0f1714;
+  --vp-c-bg-alt: #0b110f;
+  --vp-c-bg-soft: #16211d;
+  --vp-c-bg-elv: #16211d;
+  --vp-c-divider: #23332d;
+  --vp-c-gutter: #070b0a;
+
+  --vp-c-brand-1: #6fd3b1;
+  --vp-c-brand-2: #4fbf99;
+  --vp-c-brand-3: #2f9a7f;
+  --vp-c-brand-soft: rgba(111, 211, 177, 0.14);
+
+  --vp-button-brand-bg: #2f9a7f;
+  --vp-button-brand-hover-bg: #26806a;
+  --vp-button-brand-text: #0f1714;
+  --vp-button-brand-hover-text: #0f1714;
+}
+
+/* Serif headings and hero, like the lettering on a key tag. */
+.vp-doc h1,
+.vp-doc h2,
+.vp-doc h3,
+.VPHero .name,
+.VPHero .text,
+.VPFeature .title {
+  font-family: var(--kr-font-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.VPHero .name {
+  font-size: 56px;
+  line-height: 1.05;
+}
+
+.VPHero .text {
+  color: var(--kr-brass);
+  font-weight: 500;
+}
+
+/* Section titles get a brass notch on the left, like a key's bit. */
+.vp-doc h2 {
+  border-top: none;
+  padding-top: 8px;
+  padding-left: 14px;
+  border-left: 4px solid var(--kr-brass);
+}
+
+/* Feature cards are tags on a ring: rounded top, punched hole. */
+.VPFeature {
+  position: relative;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 28px 28px 10px 10px;
+  background: var(--vp-c-bg-alt);
+}
+
+.VPFeature::before {
+  content: '';
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--kr-brass);
+  background: var(--vp-c-bg);
+}
+
+.VPFeature .box {
+  padding-top: 28px;
+}
+
+/* Tables read like a ledger. */
+.vp-doc table {
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.vp-doc th {
+  font-family: var(--vp-font-family-mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: var(--vp-c-bg-soft);
+}
+
+.vp-doc tr:nth-child(2n) {
+  background: transparent;
+}
+
+.vp-doc tr + tr td {
+  border-top: 1px dashed var(--vp-c-divider);
+}
+
+.vp-doc td,
+.vp-doc th {
+  border: none;
+}
+
+/* Inline code sits on a brass wash. */
+.vp-doc :not(pre) > code {
+  color: var(--vp-c-text-1);
+  background: var(--kr-brass-soft);
+  border-radius: 4px;
+}
+
+/* The ceremony strip under the hero. */
+.kr-ceremony {
+  max-width: 1152px;
+  margin: 8px auto 0;
+  padding: 0 24px 32px;
+}
+
+.kr-ceremony-label {
+  font-family: var(--vp-font-family-mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--kr-brass);
+  margin-bottom: 12px;
+}
+
+.kr-ceremony ol {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: none;
+}
+
+.kr-ceremony li {
+  position: relative;
+  padding: 18px 18px 18px 56px;
+  border: 1px dashed var(--vp-c-divider);
+  border-radius: 12px;
+}
+
+.kr-ceremony-index {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-family: var(--kr-font-display);
+  font-weight: 700;
+  color: var(--vp-c-bg);
+  background: var(--kr-brass);
+}
+
+.kr-ceremony code {
+  font-size: 13px;
+  color: var(--vp-c-brand-1);
+}
+
+.kr-ceremony p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--vp-c-text-2);
+}
+
+@media (max-width: 768px) {
+  .kr-ceremony ol {
+    grid-template-columns: 1fr;
+  }
+
+  .VPHero .name {
+    font-size: 40px;
+  }
+}
+
+.VPHero .name,
+.VPHero .text {
+  text-wrap: balance;
+}
+
+.dark .kr-ceremony li {
+  border-color: #3b544b;
+}

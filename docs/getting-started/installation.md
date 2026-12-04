@@ -1,0 +1,91 @@
+# Installation
+
+- [Installing the package](#installing-the-package)
+- [Running the migration](#running-the-migration)
+- [Preparing the user model](#preparing-the-user-model)
+- [Sharing a database with a PHP application](#sharing-a-database-with-a-php-application)
+- [Next steps](#next-steps)
+
+## Installing the package
+
+You may add the package to your application's module with `go get`:
+
+```shell
+go get github.com/WendellAdriel/laravel-go-passkeys
+```
+
+Then list it in the `Packages` of your application options, usually in `bootstrap/app.go`, with your user model as its type argument:
+
+```go
+package bootstrap
+
+import (
+	laravel "go.laravel.com"
+
+	passkeys "github.com/WendellAdriel/laravel-go-passkeys"
+
+	"app/models"
+)
+
+func Options() laravel.Options {
+	return laravel.Options{
+		Packages: []laravel.Package{passkeys.New[models.User]()},
+		// ...
+	}
+}
+```
+
+At startup, the package reads its [configuration](configuration.md), adds its migration, and registers its [routes](../reference/routes.md) in the web group. If a setting keeps passkeys from working, such as a `PASSKEYS_TIMEOUT` of `0s`, the application refuses to start and names the setting to fix.
+
+The routes need a signed-in user, so the web middleware group must run the `auth.Session` guard for the same model. The Laravel Go starter applications already have it:
+
+```go
+Middleware: func(m *laravel.Middleware, _ *config.Config) {
+	m.Web.Append(auth.Session[models.User]{})
+},
+```
+
+## Running the migration
+
+The package adds a migration that creates the `passkeys` table. Run it with your other migrations:
+
+```shell
+laravel migrate
+```
+
+Each row belongs to a user through `user_id` and is deleted with its user. The table name of the user model decides which table `user_id` references.
+
+## Preparing the user model
+
+The package reads a few fields from the user model by name:
+
+| Field | Required | Used for |
+| --- | --- | --- |
+| `ID` | Yes | The integer key passkeys belong to. |
+| `Email` | No | The account name the device shows. |
+| `Name` | No | The display name the device shows. |
+
+When a field is missing, the device shows the next one in the list, and the user's ID as the last resort. To choose the names yourself, add `PasskeyUsername` and `PasskeyDisplayName` methods to the model:
+
+```go
+func (u *User) PasskeyUsername() string {
+	return u.Username
+}
+
+func (u *User) PasskeyDisplayName() string {
+	return u.FirstName + " " + u.LastName
+}
+```
+
+Devices show these names when the user picks a passkey. Changing them later doesn't change passkeys the user already has.
+
+## Sharing a database with a PHP application
+
+The package stores passkeys the way Laravel's PHP passkeys package does. Its user handles, the IDs that devices keep for each account, match the PHP package's for the same users table, ID, and secret. A Go application and a PHP application with the same `APP_KEY`, or the same `PASSKEYS_USER_HANDLE_SECRET`, can sign in with the same passkeys.
+
+If the PHP application already created the `passkeys` table, the Go migration leaves it as it is.
+
+## Next steps
+
+- [Configuration](configuration.md)
+- [The frontend](frontend.md)
