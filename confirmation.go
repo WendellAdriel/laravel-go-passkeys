@@ -39,18 +39,32 @@ func (m RequireConfirmation) Handle(r *web.Request, next web.Next) *web.Response
 	if timeout <= 0 {
 		timeout = 3 * time.Hour
 	}
-	if confirmedAt, ok := r.Session().Value[int64](confirmedKey); ok && date.Now(r).Sub(time.Unix(confirmedAt, 0)) < timeout {
+	if confirmedAt, ok := r.Session().Value[int64](confirmedKey); ok && date.Now(r).Unix()-confirmedAt <= int64(timeout/time.Second) {
 		return next(r)
 	}
 
 	if r.ExpectsJSON() || !urls.Has(r, "password.confirm") {
 		return web.Fail(&web.Error{Status: http.StatusLocked, Message: "Password confirmation required."})
 	}
-	if r.Method == http.MethodGet {
-		r.Session().Put(intendedKey, r.FullURL())
-	}
+	r.Session().Put(intendedKey, returnURL(r))
 
 	return web.RedirectRoute("password.confirm")
+}
+
+// returnURL is where the user comes back to after confirming: the page a GET
+// request asked for, or the page another request came from, as in Laravel.
+func returnURL(r *web.Request) string {
+	if r.Method == http.MethodGet {
+		return r.FullURL()
+	}
+	if referer := r.Header.Get("Referer"); referer != "" {
+		return referer
+	}
+	if previous := r.Session().PreviousURL(); previous != "" {
+		return previous
+	}
+
+	return urls.To(r, "/")
 }
 
 // MarkConfirmed records that the user confirmed who they are now, such as
