@@ -50,9 +50,12 @@ func (p *Passkeys[U]) RegistrationOptions(r *web.Request, user *U) (json.RawMess
 // returns an [*Error] for a credential it refuses, and dispatches
 // [Registered] once the passkey is stored.
 func (p *Passkeys[U]) Store(r *web.Request, user *U, name string, credential json.RawMessage) (*Passkey, error) {
+	if !wellFormed(credential) {
+		return nil, ErrInvalidCredential
+	}
 	parsed, err := protocol.ParseCredentialCreationResponseBytes(credential)
 	if err != nil {
-		return nil, ErrInvalidCredential
+		return nil, ErrRegistrationFailed
 	}
 	session, ok := recall(r, registrationKey)
 	if !ok {
@@ -89,10 +92,10 @@ func (p *Passkeys[U]) List(ctx context.Context, user *U) ([]Passkey, error) {
 }
 
 // Delete deletes user's passkey and dispatches [Deleted]. It returns
-// [ErrNotRecognized] for a passkey that belongs to another user.
+// [ErrNotOwner] for a passkey that belongs to another user.
 func (p *Passkeys[U]) Delete(ctx context.Context, user *U, passkey *Passkey) error {
 	if passkey.UserID != userID(user) {
-		return ErrNotRecognized
+		return ErrNotOwner
 	}
 	if err := model.Delete(ctx, passkey); err != nil {
 		return err
@@ -116,6 +119,20 @@ func remember(r *web.Request, key string, session *webauthn.SessionData, options
 	r.Session().Put(key, string(stored))
 
 	return json.Marshal(options)
+}
+
+// wellFormed reports whether credential has the shape of a public key
+// credential, whichever ceremony made it.
+func wellFormed(credential json.RawMessage) bool {
+	var shape struct {
+		ID       string         `json:"id"`
+		RawID    string         `json:"rawId"`
+		Type     string         `json:"type"`
+		Response map[string]any `json:"response"`
+	}
+
+	return json.Unmarshal(credential, &shape) == nil &&
+		shape.ID != "" && shape.RawID != "" && shape.Type == string(protocol.PublicKeyCredentialType) && shape.Response != nil
 }
 
 // recall takes the ceremony session r's session keeps under key, so each

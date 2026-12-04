@@ -53,14 +53,18 @@ func (p *Passkeys[U]) VerificationOptions(r *web.Request, user *U) (json.RawMess
 }
 
 // Verify checks credential, the passkey the browser signed with from
-// [Passkeys.VerificationOptions], and returns the passkey and its user. With
-// a user, it refuses a passkey of anyone else. It returns an [*Error] for a
+// [Passkeys.VerificationOptions], and returns the passkey's user and the
+// passkey. With a nil user, any user's passkey verifies, as a login needs.
+// With a user, it refuses a passkey of anyone else. It returns an [*Error] for a
 // credential it refuses, and on success stores the passkey's new signature
 // counter and dispatches [Verified]. Verify doesn't log the user in.
-func (p *Passkeys[U]) Verify(r *web.Request, credential json.RawMessage, user *U) (*U, *Passkey, error) {
+func (p *Passkeys[U]) Verify(r *web.Request, user *U, credential json.RawMessage) (*U, *Passkey, error) {
+	if !wellFormed(credential) {
+		return nil, nil, ErrInvalidCredential
+	}
 	parsed, err := protocol.ParseCredentialRequestResponseBytes(credential)
 	if err != nil {
-		return nil, nil, ErrInvalidCredential
+		return nil, nil, ErrVerificationFailed
 	}
 	session, ok := recall(r, verificationKey)
 	if !ok {
@@ -114,6 +118,9 @@ func (p *Passkeys[U]) validate(stored Credential, session webauthn.SessionData, 
 		return owner, nil
 	}, session, parsed)
 	switch {
+	case err == nil && validated.Authenticator.CloneWarning:
+		// A counter that didn't grow means another copy of the passkey signed since.
+		return nil, ErrVerificationFailed
 	case err == nil:
 		return validated, nil
 	case len(parsed.Response.UserHandle) > 0 && !bytes.Equal(parsed.Response.UserHandle, stored.UserHandle):

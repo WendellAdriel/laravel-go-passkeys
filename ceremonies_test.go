@@ -2,6 +2,7 @@ package passkeys_test
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 	"testing"
@@ -58,7 +59,7 @@ var ceremonyRoutes = laraveltest.OptionFunc(func(_ testing.TB, options *laravel.
 			if err != nil {
 				return web.Fail(err)
 			}
-			user, passkey, err := passkeys.From[User](r).Verify(r, raw(body.Credential), r.User[User]())
+			user, passkey, err := passkeys.From[User](r).Verify(r, r.User[User](), raw(body.Credential))
 			if err != nil {
 				return web.Fail(err)
 			}
@@ -321,6 +322,38 @@ func TestVerificationRefusesPasskeysItCantTrust(t *testing.T) {
 	}
 }
 
+func TestASignatureCounterThatGoesBackRefusesTheLogin(t *testing.T) {
+	client := newApp(t, ceremonyRoutes)
+	user := createUser(t, client, "taylor@example.com")
+	device := newAuthenticator(t)
+	_, soft := register(t, client, device, &user)
+	browser := client.NewBrowser()
+
+	soft.counter = 5
+	browser.PostJSON("/verify", map[string]any{"credential": device.sign(browser.Get("/verify-options").JSON[json.RawMessage](), soft)}).AssertOK()
+
+	// A clone of the passkey still counts from where it was copied.
+	soft.counter = 1
+	browser.PostJSON("/verify", map[string]any{"credential": device.sign(browser.Get("/verify-options").JSON[json.RawMessage](), soft)}).
+		AssertInvalidMessage("credential", "Unable to verify passkey. Please try again.")
+}
+
+func TestACredentialFromTheOtherCeremonyFailsLikeABadOne(t *testing.T) {
+	client := newApp(t, ceremonyRoutes)
+	user := createUser(t, client, "taylor@example.com")
+	device := newAuthenticator(t)
+	created, soft := device.create(client.ActingAs(&user).Get("/register-options").JSON[json.RawMessage]())
+	client.ActingAs(&user).Get("/verify-options")
+
+	client.ActingAs(&user).PostJSON("/verify", map[string]any{"credential": created}).
+		AssertInvalidMessage("credential", "Unable to verify passkey. Please try again.")
+	client.ActingAs(&user).Get("/register-options")
+	client.ActingAs(&user).PostJSON("/register", map[string]any{"name": "Key", "credential": device.sign(created, soft)}).
+		AssertInvalidMessage("credential", "Unable to register passkey. Please try again.")
+	client.ActingAs(&user).PostJSON("/verify", map[string]any{"credential": map[string]any{"id": "x"}}).
+		AssertInvalidMessage("credential", "Invalid credential format.")
+}
+
 func TestDeletingAPasskeyNeedsItsOwner(t *testing.T) {
 	client := newApp(t, ceremonyRoutes)
 	events := eventtest.New(client, eventtest.Only(passkeys.Deleted[User]{}))
@@ -329,8 +362,8 @@ func TestDeletingAPasskeyNeedsItsOwner(t *testing.T) {
 	passkey, _ := register(t, client, newAuthenticator(t), &taylor)
 	service := passkeys.From[User](client.Context())
 
-	if err := service.Delete(client.Context(), &abigail, &passkey); err != passkeys.ErrNotRecognized {
-		t.Fatalf("deleting another user's passkey: got %v", err)
+	if err := service.Delete(client.Context(), &abigail, &passkey); !errors.Is(err, passkeys.ErrNotOwner) || web.StatusOf(err) != http.StatusForbidden {
+		t.Fatalf("deleting another user's passkey: got %v, want a 403", err)
 	}
 	if err := service.Delete(client.Context(), &taylor, &passkey); err != nil {
 		t.Fatal(err)
