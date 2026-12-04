@@ -6,7 +6,7 @@ hero:
   text: Passkeys for Laravel Go
   tagline: Let your users sign in with Face ID, Touch ID, Windows Hello, or a security key, using the same JavaScript client as Laravel's PHP passkeys package.
   image:
-    src: /logo.svg
+    src: /hero.webp
     alt: Laravel Go Passkeys
   actions:
     - theme: brand

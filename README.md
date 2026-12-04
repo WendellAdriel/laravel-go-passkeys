@@ -1,5 +1,5 @@
 <div align="center">
-    <img src="https://github.com/WendellAdriel/laravel-go-passkeys/raw/main/docs/public/logo.svg" alt="Laravel Go Passkeys" height="160"/>
+    <img src="https://github.com/WendellAdriel/laravel-go-passkeys/raw/main/docs/public/icon.png" alt="Laravel Go Passkeys" height="160"/>
     <p>
         <h1>Laravel Go Passkeys</h1>
         Passkeys for Laravel Go
