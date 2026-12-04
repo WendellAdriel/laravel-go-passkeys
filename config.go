@@ -22,10 +22,10 @@ type Config[U any] struct {
 	// PASSKEYS_ALLOWED_ORIGINS sets them, separated by commas, and they are
 	// APP_URL unless set.
 	AllowedOrigins []string
-	// UserHandleSecret signs the opaque user handles that authenticators
-	// store. PASSKEYS_USER_HANDLE_SECRET sets it, and it is APP_KEY unless set.
-	// Set it explicitly before you rotate APP_KEY, or existing passkeys stop
-	// matching their users.
+	// UserHandleSecret signs the opaque user handles that new passkeys store.
+	// PASSKEYS_USER_HANDLE_SECRET sets it, and it is APP_KEY unless set.
+	// Existing passkeys keep the handle they were registered with, so set it
+	// explicitly before you rotate APP_KEY to keep a user's handles the same.
 	UserHandleSecret string
 	// Timeout is how long the browser waits for the user to finish a
 	// ceremony. PASSKEYS_TIMEOUT sets it, such as 90s, and it is one minute

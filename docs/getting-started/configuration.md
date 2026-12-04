@@ -16,7 +16,7 @@ Laravel Go Passkeys works without configuration. It binds passkeys to the host o
 | --- | --- | --- |
 | `PASSKEYS_RELYING_PARTY_ID` | The host of `APP_URL` | The domain passkeys are bound to, such as `example.com`. |
 | `PASSKEYS_ALLOWED_ORIGINS` | `APP_URL` | The origins that may complete a ceremony, separated by commas. |
-| `PASSKEYS_USER_HANDLE_SECRET` | `APP_KEY` | The secret that signs the user handles devices store. |
+| `PASSKEYS_USER_HANDLE_SECRET` | `APP_KEY` | The secret that signs the user handles of new passkeys. |
 | `PASSKEYS_TIMEOUT` | `60s` | How long the browser waits for the user, as a Go duration such as `90s`. |
 | `PASSKEYS_REDIRECT` | `/` | Where a login goes when no page the user tried to visit is remembered. |
 
@@ -27,8 +27,8 @@ PASSKEYS_RELYING_PARTY_ID=example.com
 PASSKEYS_ALLOWED_ORIGINS=https://example.com,https://app.example.com
 ```
 
-> [!WARNING]
-> Devices keep the user handle with each passkey. If you rotate `APP_KEY` without setting `PASSKEYS_USER_HANDLE_SECRET` to the old key, existing passkeys stop matching their users.
+> [!NOTE]
+> Each passkey keeps the user handle it was registered with, so rotating `APP_KEY` doesn't break existing passkeys. Passkeys registered after the rotation get a different handle for the same user, though. Set `PASSKEYS_USER_HANDLE_SECRET` to the old key before you rotate `APP_KEY` to keep every handle of a user the same.
 
 ## Overriding settings in code
 
