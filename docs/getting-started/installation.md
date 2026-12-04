@@ -37,7 +37,7 @@ func Options() laravel.Options {
 
 At startup, the package reads its [configuration](configuration.md), adds its migration, and registers its [routes](../reference/routes.md) in the web group. If a setting keeps passkeys from working, such as a `PASSKEYS_TIMEOUT` of `0s`, the application refuses to start and names the setting to fix.
 
-The routes need a signed-in user, so the web middleware group must run the `auth.Session` guard for the same model. The Laravel Go starter applications already have it:
+The routes read the signed-in user and log users in through the `auth.Session` guard, so the web middleware group must run that guard for the same model. The Laravel Go starter applications already have it:
 
 ```go
 Middleware: func(m *laravel.Middleware, _ *config.Config) {
@@ -65,7 +65,7 @@ The package reads a few fields from the user model by name:
 | `Email` | No | The account name the device shows. |
 | `Name` | No | The display name the device shows. |
 
-When a field is missing, the device shows the next one in the list, and the user's ID as the last resort. To choose the names yourself, add `PasskeyUsername` and `PasskeyDisplayName` methods to the model:
+The account name is the `Email`, or the user's ID when it's empty. The display name is the `Name`, then the `Email`, then the ID. To choose the names yourself, add `PasskeyUsername` and `PasskeyDisplayName` methods to the model:
 
 ```go
 func (u *User) PasskeyUsername() string {
@@ -81,7 +81,7 @@ Devices show these names when the user picks a passkey. Changing them later does
 
 ## Sharing a database with a PHP application
 
-The package stores passkeys the way Laravel's PHP passkeys package does. Its user handles, the IDs that devices keep for each account, match the PHP package's for the same users table, ID, and secret. A Go application and a PHP application with the same `APP_KEY`, or the same `PASSKEYS_USER_HANDLE_SECRET`, can sign in with the same passkeys.
+The package stores passkeys the way Laravel's PHP passkeys package does, so a Go application and a PHP application can sign in with the same passkeys from one database. Its user handles, the IDs that devices keep for each account, match the PHP package's for the same users table, ID, and secret. Give both applications the same `APP_KEY`, or the same `PASSKEYS_USER_HANDLE_SECRET`, so a passkey registered in either one gets the same handle.
 
 If the PHP application already created the `passkeys` table, the Go migration leaves it as it is.
 

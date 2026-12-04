@@ -7,7 +7,7 @@
 
 ## Introduction
 
-A passkey is a key pair that the user's device creates for one website. The device keeps the private key behind Face ID, Touch ID, Windows Hello, a PIN, or a security key, and the website stores only the public key. To sign in, the device signs a challenge from the website, and the website checks the signature. There is no password to steal, reuse, or phish.
+A passkey is a key pair that the user's device creates for one website. The device keeps the private key behind Face ID, Touch ID, Windows Hello, a PIN, or a security key, and the website stores only the public key. To sign in, the device signs a challenge from the website, and the website checks the signature. The signature only verifies for the site the passkey was created for.
 
 Laravel Go Passkeys adds passkeys to a [Laravel Go](https://go.laravel.com) application. It ports Laravel's PHP [passkeys server](https://github.com/laravel/passkeys-server) and keeps its routes, responses, and stored data, so the [`@laravel/passkeys`](https://www.npmjs.com/package/@laravel/passkeys) JavaScript client works with either one.
 
@@ -19,7 +19,7 @@ Every passkey action is a ceremony of two requests, which the JavaScript client 
 2. The browser passes the options to the device, which asks the user to unlock it and creates or signs a credential.
 3. The browser sends the credential back. The package checks it against the challenge in the session, then stores the passkey, signs the user in, or marks them confirmed.
 
-Each set of options serves one attempt. A second attempt with the same options fails with "Passkey verification session expired. Please try again.", and the client starts over.
+Each set of options serves one attempt. A second attempt with the same options fails with a "session expired" message, such as "Passkey verification session expired. Please try again.". The client throws that error, and its next call fetches new options.
 
 ## What the package adds
 
@@ -39,4 +39,4 @@ Laravel Go Passkeys requires Go 1.27.4 or higher and Laravel Go 0.2.0 or higher.
 
 - A user model with an integer `ID` field.
 - Sessions and the `auth.Session` guard for that model on the web middleware group, as the Laravel Go starter applications have.
-- An HTTPS `APP_URL` in production. Browsers allow passkeys on `http://localhost` only.
+- An HTTPS `APP_URL` in production. Browsers allow passkeys over plain HTTP only on `localhost`.

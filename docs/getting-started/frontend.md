@@ -50,4 +50,4 @@ The client includes hooks for React, Vue, and Svelte, such as `usePasskeyVerify`
 
 ## CSRF protection
 
-The client sends the `XSRF-TOKEN` cookie that Laravel Go's CSRF middleware sets, so the `POST` requests pass the CSRF check without extra setup. If your pages render a `csrf-token` meta tag, the client sends that token instead.
+Laravel Go's CSRF middleware sets the `XSRF-TOKEN` cookie, and the client copies its value into the `X-XSRF-TOKEN` header, so the `POST` requests pass the CSRF check without extra setup. If your pages render a `csrf-token` meta tag, the client sends that token in the `X-CSRF-TOKEN` header instead.

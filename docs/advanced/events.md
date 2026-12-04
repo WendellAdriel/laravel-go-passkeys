@@ -22,7 +22,7 @@ laravel.Options{
 }
 ```
 
-Like other listeners, they run after the database transaction that dispatched the event commits.
+The package dispatches the events outside any database transaction, after the change is saved, so listeners run during the request. A listener that returns an error fails the route, even though the passkey was already stored, verified, or deleted. For slow or fallible work, such as sending email, queue it with `laravel.ListenQueued`.
 
 ## Available events
 
@@ -31,5 +31,5 @@ Each event has the `User` it happened to and the `Passkey`:
 | Event | Dispatched after |
 | --- | --- |
 | `passkeys.Registered[U]` | A user adds a passkey. |
-| `passkeys.Verified[U]` | A user logs in or confirms with a passkey, and the package stores its new counter. |
+| `passkeys.Verified[U]` | A passkey verifies and the package stores its new counter, for a login, a confirmation, or a `Verify` call. On a login, it fires before [`AuthorizeLogin`](customizing-responses.md#login-checks), so it fires for logins that check refuses too. |
 | `passkeys.Deleted[U]` | A user deletes a passkey. The `Passkey` no longer exists in the database. |

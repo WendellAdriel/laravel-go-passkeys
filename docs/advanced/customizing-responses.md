@@ -20,7 +20,7 @@ passkeys.New(func(cfg *passkeys.Config[models.User]) {
 })
 ```
 
-When it returns `false`, the login fails with `422` and "Unable to sign in with this account." on the `credential` field, and the user stays a guest. The passkey's counter and `last_used_at` are still updated, since the passkey itself was valid.
+When it returns `false`, the login fails with `422` and "Unable to sign in with this account." on the `credential` field, and the user stays a guest. The passkey's counter and `last_used_at` are still updated, and `Verified` is still dispatched, since the passkey itself was valid. The PHP package does the same.
 
 ## Replacing responses
 
