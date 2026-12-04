@@ -4,10 +4,8 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 )
-
-// unknownAAGUID is the AAGUID of authenticators that don't reveal their model.
-const unknownAAGUID = "00000000-0000-0000-0000-000000000000"
 
 // Credential is the public key credential stored with a passkey. Its JSON form
 // matches the credential records of Laravel's PHP passkeys package, so both
@@ -94,9 +92,9 @@ func (c *Credential) UnmarshalJSON(data []byte) error {
 		return err
 	}
 
-	id, idErr := decode(r.PublicKeyCredentialID)
-	publicKey, keyErr := decode(r.CredentialPublicKey)
-	userHandle, handleErr := decode(r.UserHandle)
+	id, idErr := decode("publicKeyCredentialId", r.PublicKeyCredentialID)
+	publicKey, keyErr := decode("credentialPublicKey", r.CredentialPublicKey)
+	userHandle, handleErr := decode("userHandle", r.UserHandle)
 	if err := errors.Join(idErr, keyErr, handleErr); err != nil {
 		return err
 	}
@@ -125,15 +123,19 @@ func encode(data []byte) string {
 	return base64.RawURLEncoding.EncodeToString(data)
 }
 
-// decode reads unpadded or padded base64url, or standard base64.
-func decode(text string) ([]byte, error) {
+// decode reads the field called name from unpadded or padded base64url, or
+// standard base64.
+func decode(name, text string) ([]byte, error) {
+	if text == "" {
+		return nil, fmt.Errorf("passkeys: the credential has no %s", name)
+	}
 	for _, encoding := range []*base64.Encoding{base64.RawURLEncoding, base64.URLEncoding, base64.RawStdEncoding, base64.StdEncoding} {
 		if data, err := encoding.DecodeString(text); err == nil {
 			return data, nil
 		}
 	}
 
-	return nil, errors.New("passkeys: the credential holds a value that isn't base64")
+	return nil, fmt.Errorf("passkeys: the credential's %s isn't base64", name)
 }
 
 func nullAsEmpty(raw json.RawMessage) json.RawMessage {

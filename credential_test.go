@@ -3,40 +3,51 @@ package passkeys_test
 import (
 	"bytes"
 	"encoding/json"
+	"strings"
 	"testing"
 
 	passkeys "github.com/WendellAdriel/laravel-go-passkeys"
 )
 
-// phpRecord is a credential as Laravel's PHP passkeys package stores it.
-const phpRecord = `{"publicKeyCredentialId":"q2l2bjk0dG9rZW4","type":"public-key","transports":["hybrid","internal"],"attestationType":"none","trustPath":[],"aaguid":"ea9b8d66-4d01-1d21-3ce4-b6b48cb575d4","credentialPublicKey":"pQECAyYgASFYIA","userHandle":"YWJj","counter":0,"backupEligible":true,"backupStatus":true,"uvInitialized":true}`
+// phpRecords are credentials as Laravel's PHP passkeys package stores them,
+// written by its WebAuthn::toJson.
+//
+//nolint:gosec // Public keys from throwaway test credentials.
+var phpRecords = map[string]string{
+	"synced passkey": `{"publicKeyCredentialId":"Evwn8j4fezWZ0LNabmSc-A","type":"public-key","transports":["hybrid","internal"],"attestationType":"none","trustPath":[],"aaguid":"ea9b8d66-4d01-1d21-3ce4-b6b48cb575d4","credentialPublicKey":"bRIdFRz6-hge-Tj5lW5zON0WOZVVjgvby4EyJa7UFQEUWVfSONjLNP5CB5AkV-hdMJJoSKJZXHcGXNwYChwOb-qECdU5RcIOStvzvLA","userHandle":"MGFhMjA1NGQ4ODU1NmQ3ZTVkZjZlNTRiMDA2ODNkYWU4MGJiZDQyNjZhNWQxY2JjODlhYmFjYmY4NTZhZDg2Mg","counter":0,"backupEligible":true,"backupStatus":true,"uvInitialized":true}`,
+	"attested key":   `{"publicKeyCredentialId":"y7c8VnTvSd5kQanVb1ZrDQ","type":"public-key","transports":[],"attestationType":"basic","trustPath":{"x5c":["MIIB+\/x=="]},"aaguid":"00000000-0000-0000-0000-000000000000","credentialPublicKey":"bq-IDFK8TEEj0UYnIhVYtEpzr8hQbzh3nC8Uaq3QrxZNAhtjkEP7gC0o2uloH012KJZkJ-Mm6z9Lvf0rwCEVnGIsvR2wEk7f8YRFsMQ","userHandle":"AP8","counter":7,"otherUI":{"a":"b\/c"}}`,
+}
 
 func TestACredentialReadsAndWritesThePHPPackagesRecords(t *testing.T) {
-	var credential passkeys.Credential
-	if err := json.Unmarshal([]byte(phpRecord), &credential); err != nil {
-		t.Fatal(err)
-	}
-	if string(credential.UserHandle) != "abc" || credential.AAGUID != "ea9b8d66-4d01-1d21-3ce4-b6b48cb575d4" {
-		t.Errorf("decoded %+v", credential)
-	}
+	for name, stored := range phpRecords {
+		t.Run(name, func(t *testing.T) {
+			var credential passkeys.Credential
+			if err := json.Unmarshal([]byte(stored), &credential); err != nil {
+				t.Fatal(err)
+			}
 
-	encoded, err := json.Marshal(credential)
-	if err != nil {
-		t.Fatal(err)
+			encoded, err := json.Marshal(credential)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got, want := normalized(t, encoded), normalized(t, []byte(stored)); got != want {
+				t.Errorf("encoded\n%s\nwant\n%s", got, want)
+			}
+		})
 	}
-	var got, want map[string]any
-	_ = json.Unmarshal(encoded, &got)
-	_ = json.Unmarshal([]byte(phpRecord), &want)
-	gotJSON, _ := json.Marshal(got)
-	wantJSON, _ := json.Marshal(want)
-	if !bytes.Equal(gotJSON, wantJSON) {
-		t.Errorf("encoded\n%s\nwant\n%s", gotJSON, wantJSON)
+}
+
+func TestACredentialWithoutItsKeysDoesntDecode(t *testing.T) {
+	var credential passkeys.Credential
+	err := json.Unmarshal([]byte(`{"type":"public-key","userHandle":"AP8","credentialPublicKey":"AP8"}`), &credential)
+	if err == nil || !strings.Contains(err.Error(), "publicKeyCredentialId") {
+		t.Fatalf("got %v, want an error naming publicKeyCredentialId", err)
 	}
 }
 
 func TestAPasskeyNamesItsAuthenticatorAndHidesItsCredential(t *testing.T) {
 	var credential passkeys.Credential
-	_ = json.Unmarshal([]byte(phpRecord), &credential)
+	_ = json.Unmarshal([]byte(phpRecords["synced passkey"]), &credential)
 	passkey := passkeys.Passkey{ID: 1, Name: "Phone"}
 	passkey.Credential.V = credential
 
@@ -69,4 +80,18 @@ func TestUnknownAuthenticatorsHaveNoName(t *testing.T) {
 	if !bytes.Contains(encoded, []byte(`"authenticator":null`)) {
 		t.Errorf("got %s, want a null authenticator", encoded)
 	}
+}
+
+// normalized returns data's JSON with sorted keys, so key order and escaping
+// don't matter.
+func normalized(t *testing.T, data []byte) string {
+	t.Helper()
+
+	var value any
+	if err := json.Unmarshal(data, &value); err != nil {
+		t.Fatal(err)
+	}
+	encoded, _ := json.Marshal(value)
+
+	return string(encoded)
 }
