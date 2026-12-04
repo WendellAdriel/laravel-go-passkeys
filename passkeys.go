@@ -17,6 +17,8 @@ import (
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/webauthn"
 	laravel "go.laravel.com"
+	"go.laravel.com/config"
+	"go.laravel.com/routing"
 )
 
 // Passkeys registers, verifies, and deletes passkeys for users of type U.
@@ -57,6 +59,9 @@ func (p *Passkeys[U]) Register(app *laravel.Registrar) error {
 
 	app.Services(p)
 	app.Migrations(migration(tableOf[U]()))
+	if p.config.Routes {
+		app.Web(func(route *routing.Router, _ *config.Config) { p.Routes(route) })
+	}
 
 	return nil
 }
