@@ -3,7 +3,9 @@ package passkeys_test
 import (
 	"encoding/json"
 	"net/http"
+	"reflect"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -67,7 +69,8 @@ func TestAPasskeyRegisteredThroughTheRoutesLogsItsUserIn(t *testing.T) {
 	guest.PostJSON("/passkeys/login", map[string]any{"credential": assertion, "remember": true}).
 		AssertOK().
 		AssertExactJSON(map[string]any{"redirect": "http://example.com/"}).
-		AssertAuthenticatedAs(&user)
+		AssertAuthenticatedAs(&user).
+		AssertCookiePresent("remember_web")
 	client.AssertDatabaseHas("passkeys", map[string]any{"id": id, "user_id": user.ID})
 	guest.WithoutRedirects().GetJSON("/passkeys/login/options").AssertRedirect("http://example.com/")
 }
@@ -81,7 +84,8 @@ func TestALoginGoesToThePageTheUserTriedToVisit(t *testing.T) {
 	guest := client.NewBrowser()
 	assertion := device.sign(optionsOf(guest.GetJSON("/passkeys/login/options")), soft)
 	guest.PostJSON("/passkeys/login", map[string]any{"credential": assertion}).
-		AssertExactJSON(map[string]any{"redirect": "http://example.com/dashboard"})
+		AssertExactJSON(map[string]any{"redirect": "http://example.com/dashboard"}).
+		AssertCookieMissing("remember_web")
 
 	other := client.NewBrowser().WithSession(map[string]any{"url.intended": "https://example.test/billing"})
 	assertion = device.sign(optionsOf(other.GetJSON("/passkeys/login/options")), soft)
@@ -106,12 +110,14 @@ func TestALoginThatAuthorizeLoginRefusesLeavesTheUserAGuest(t *testing.T) {
 }
 
 func TestManagingPasskeysNeedsARecentConfirmation(t *testing.T) {
-	client := newApp(t, unthrottled())
+	// The session outlives the confirmation, so only the confirmation expires.
+	client := newApp(t, unthrottled(), laraveltest.Env(map[string]string{"SESSION_LIFETIME": "600"}))
 	user := createUser(t, client, "taylor@example.com")
 	device := newAuthenticator(t)
 	_, soft := registerThroughRoutes(t, client, device, &user)
 
 	browser := client.NewBrowser().ActingAs(&user)
+	browser.FreezeSecond()
 	browser.GetJSON("/user/passkeys/options").
 		AssertStatus(http.StatusLocked).
 		AssertJSONPath("message", "Password confirmation required.")
@@ -123,6 +129,8 @@ func TestManagingPasskeysNeedsARecentConfirmation(t *testing.T) {
 	browser.GetJSON("/user/passkeys/options").AssertOK()
 
 	browser.Travel(3 * time.Hour)
+	browser.GetJSON("/user/passkeys/options").AssertOK()
+	browser.Travel(time.Second)
 	browser.GetJSON("/user/passkeys/options").AssertStatus(http.StatusLocked)
 }
 
@@ -138,6 +146,9 @@ func TestABrowserThatMustConfirmGoesToTheConfirmationPage(t *testing.T) {
 	client.ActingAs(&user).WithoutRedirects().Get("/user/passkeys/options").
 		AssertRedirect("http://example.com/confirm-password").
 		AssertSessionHas("url.intended", "http://example.com/user/passkeys/options")
+	client.ActingAs(&user).From("http://example.com/settings").WithoutRedirects().Delete("/user/passkeys/1").
+		AssertRedirect("http://example.com/confirm-password").
+		AssertSessionHas("url.intended", "http://example.com/settings")
 }
 
 func TestConfirmingWithAnotherUsersPasskeyFails(t *testing.T) {
@@ -171,12 +182,39 @@ func TestStoringAPasskeyValidatesItsInput(t *testing.T) {
 		AssertUnprocessable().
 		AssertJSONPath("errors.name.0", "The name field is required.").
 		AssertJSONPath("errors.credential.0", "The credential field is required.")
-	acting.PostJSON("/user/passkeys", map[string]any{"name": string(make([]byte, 256)), "credential": map[string]any{"id": "x"}}).
+	errors := acting.PostJSON("/user/passkeys", map[string]any{"name": strings.Repeat("a", 256), "credential": map[string]any{"id": "x", "type": "secret-key"}}).
 		AssertUnprocessable().
-		AssertJSONPathWhere("errors.name.0", func(message string) bool { return message != "" })
-	acting.PostJSON("/user/passkeys", map[string]any{"name": "MacBook", "credential": map[string]any{"id": "x"}}).
+		JSON[struct {
+		Errors map[string][]string `json:"errors"`
+	}]().Errors
+	want := map[string][]string{
+		"name":                {"The name field must not be greater than 255 characters."},
+		"credential.rawId":    {"The credential.raw id field is required."},
+		"credential.type":     {"The selected credential.type is invalid."},
+		"credential.response": {"The credential.response field is required."},
+	}
+	if !reflect.DeepEqual(errors, want) {
+		t.Errorf("errors %v, want %v", errors, want)
+	}
+	acting.PostJSON("/user/passkeys", map[string]any{"name": "MacBook", "credential": map[string]any{"id": "x", "rawId": "x", "type": "public-key", "response": map[string]any{"clientDataJSON": "x"}}}).
 		AssertUnprocessable().
-		AssertJSONPath("errors.credential.0", "Invalid credential format.")
+		AssertJSONPath("errors.credential.0", "Unable to register passkey. Please try again.")
+}
+
+func TestABrowserLoginGoesToTheRedirect(t *testing.T) {
+	client := newApp(t, unthrottled(func(cfg *passkeys.Config[User]) { cfg.Redirect = "/dashboard" }))
+	user := createUser(t, client, "taylor@example.com")
+	device := newAuthenticator(t)
+	_, soft := registerThroughRoutes(t, client, device, &user)
+
+	guest := client.NewBrowser()
+	body, err := json.Marshal(map[string]any{"credential": device.sign(optionsOf(guest.GetJSON("/passkeys/login/options")), soft)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	guest.WithoutRedirects().PostBody("/passkeys/login", "application/json", body).
+		AssertRedirect("http://example.com/dashboard").
+		AssertAuthenticatedAs(&user)
 }
 
 func TestABrowserThatStoresAPasskeyGoesBackWithAStatus(t *testing.T) {
@@ -221,6 +259,16 @@ func TestTheRoutesAllowSixRequestsAMinute(t *testing.T) {
 		client.GetJSON("/passkeys/login/options").AssertOK()
 	}
 	client.GetJSON("/passkeys/login/options").AssertTooManyRequests()
+}
+
+func TestDeletingPasskeysIsntThrottled(t *testing.T) {
+	client := newApp(t)
+	user := createUser(t, client, "taylor@example.com")
+	acting := confirmed(client).ActingAs(&user)
+
+	for range 7 {
+		acting.DeleteJSON("/user/passkeys/999").AssertNotFound()
+	}
 }
 
 func TestTheRoutesCanBeMountedElsewhere(t *testing.T) {
