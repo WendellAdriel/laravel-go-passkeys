@@ -18,9 +18,19 @@ import (
 //	DELETE /user/passkeys/{passkey}  passkey.destroy
 //
 // The package adds them to the web group unless [Config.Routes] is false, so
-// call Routes yourself only to place them elsewhere, such as under a prefix:
+// call Routes yourself only to place them elsewhere, such as under a prefix,
+// and point the client's routes option at them:
 //
-//	route.Prefix("/auth").Group(passkeys.From[models.User](ctx).Routes)
+//	pk := passkeys.New(func(cfg *passkeys.Config[models.User]) { cfg.Routes = false })
+//
+//	laravel.Options{
+//		Packages: []laravel.Package{pk},
+//		Routes: laravel.Routes{
+//			Web: func(route *routing.Router, _ *config.Config) {
+//				route.Prefix("/auth").Group(pk.Routes)
+//			},
+//		},
+//	}
 func (p *Passkeys[U]) Routes(route *routing.Router) {
 	route.Middleware(p.throttled(auth.RedirectIfAuthenticated{})...).Group(func(route *routing.Router) {
 		route.Get("/passkeys/login/options", p.loginOptions).Name("passkey.login-options")
