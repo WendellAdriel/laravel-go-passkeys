@@ -32,6 +32,8 @@ var (
 	// ErrUnusable is a passkey whose authenticator returns another user
 	// handle than the one it registered, which some platforms do.
 	ErrUnusable = &Error{Message: "This passkey can no longer be used. Please remove it from your account and register a new one."}
+	// ErrLoginDenied is a login that [Config.AuthorizeLogin] turned away.
+	ErrLoginDenied = &Error{Message: "Unable to sign in with this account."}
 	// ErrNotOwner is a passkey that a user tried to delete but doesn't own.
 	// It renders as 403 Forbidden.
 	ErrNotOwner = &web.Error{Status: http.StatusForbidden}

@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"go.laravel.com/config"
+	"go.laravel.com/middleware"
+	"go.laravel.com/web"
 )
 
 // Config is the package's settings.
@@ -29,16 +31,52 @@ type Config[U any] struct {
 	// ceremony. PASSKEYS_TIMEOUT sets it, such as 90s, and it is one minute
 	// unless set.
 	Timeout time.Duration
+	// Redirect is where a login sends the user when no page they tried to
+	// visit is remembered. PASSKEYS_REDIRECT sets it, and it is / unless set.
+	Redirect string
+
+	// Routes adds the package's routes to the web group. It is true unless
+	// set to false, such as to mount them yourself with [Passkeys.Routes].
+	Routes bool
+	// Throttle limits the requests to every route but the one that deletes a
+	// passkey. It allows six requests a minute unless set, and nil turns it
+	// off.
+	Throttle web.Middleware
+	// ManagementMiddleware guards the routes that create and delete passkeys.
+	// It is [RequireConfirmation] unless set, and nil removes it.
+	ManagementMiddleware []web.Middleware
+
+	// AuthorizeLogin decides whether a user whose passkey verified may log
+	// in, such as to turn away suspended accounts. Every user may log in
+	// unless it is set.
+	AuthorizeLogin func(r *web.Request, user *U, passkey *Passkey) bool
+
+	// LoginResponse answers a login. By default, JSON clients get the URL to
+	// go to, and browsers go to the page they tried to visit or Redirect.
+	LoginResponse func(r *web.Request, user *U) *web.Response
+	// ConfirmationResponse answers a confirmation. By default, JSON clients
+	// get the URL to go to, and browsers go to the page they tried to visit.
+	ConfirmationResponse func(r *web.Request) *web.Response
+	// RegistrationResponse answers a stored passkey. By default, JSON clients
+	// get the passkey's ID and name, and browsers go back with a status.
+	RegistrationResponse func(r *web.Request, passkey *Passkey) *web.Response
+	// DeletionResponse answers a deleted passkey. By default, JSON clients
+	// get a status, and browsers go back with it.
+	DeletionResponse func(r *web.Request) *web.Response
 }
 
 // configFrom reads the settings from env, falling back to the application's
 // configuration.
 func configFrom[U any](env *config.Env, app *config.Config) Config[U] {
 	return Config[U]{
-		RelyingPartyID:   env.String("PASSKEYS_RELYING_PARTY_ID", hostOf(app.App.URL)),
-		AllowedOrigins:   listOr(env.List("PASSKEYS_ALLOWED_ORIGINS"), app.App.URL),
-		UserHandleSecret: env.String("PASSKEYS_USER_HANDLE_SECRET", app.App.Key),
-		Timeout:          env.Value("PASSKEYS_TIMEOUT", time.Minute, parseDuration),
+		RelyingPartyID:       env.String("PASSKEYS_RELYING_PARTY_ID", hostOf(app.App.URL)),
+		AllowedOrigins:       listOr(env.List("PASSKEYS_ALLOWED_ORIGINS"), app.App.URL),
+		UserHandleSecret:     env.String("PASSKEYS_USER_HANDLE_SECRET", app.App.Key),
+		Timeout:              env.Value("PASSKEYS_TIMEOUT", time.Minute, parseDuration),
+		Redirect:             env.String("PASSKEYS_REDIRECT", "/"),
+		Routes:               true,
+		Throttle:             middleware.ThrottlePerMinute(6).WithBucket("passkeys"),
+		ManagementMiddleware: []web.Middleware{RequireConfirmation{}},
 	}
 }
 
