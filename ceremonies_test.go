@@ -9,6 +9,7 @@ import (
 
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
+	"go.laravel.com/db"
 	"go.laravel.com/eventtest"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
@@ -217,6 +218,26 @@ func TestAPasskeyRegistersOnce(t *testing.T) {
 	client.ActingAs(&taylor).PostJSON("/register", map[string]any{"name": "Again", "credential": duplicate}).
 		AssertInvalidMessage("credential", "Unable to register this passkey.")
 	client.AssertDatabaseCount("passkeys", 1)
+}
+
+func TestAPasskeyStoredByAConcurrentRequestRegistersOnce(t *testing.T) {
+	client := newApp(t, ceremonyRoutes)
+	taylor := createUser(t, client, "taylor@example.com")
+	credential, _ := newAuthenticator(t).create(client.ActingAs(&taylor).Get("/register-options").JSON[json.RawMessage]())
+
+	// Another request stores the same passkey after Store checks for it and
+	// before Store inserts it.
+	_, err := db.Exec(client.Context(), `create trigger concurrent_registration before insert on passkeys
+		when new.name = 'Key'
+		begin
+			insert into passkeys (user_id, name, credential_id, credential) values (new.user_id, 'Concurrent', new.credential_id, new.credential);
+		end`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	client.ActingAs(&taylor).PostJSON("/register", map[string]any{"name": "Key", "credential": credential}).
+		AssertInvalidMessage("credential", "Unable to register this passkey.")
 }
 
 // recreate answers options with a new key under soft's credential ID.
