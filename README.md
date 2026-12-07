@@ -8,6 +8,7 @@
 
 <p align="center">
     <a href="https://pkg.go.dev/github.com/WendellAdriel/laravel-go-passkeys"><img src="https://img.shields.io/badge/go.dev-reference-00ADD8?logo=go&logoColor=white&style=flat-square" alt="Go Reference"></a>
+    <a href="https://github.com/WendellAdriel/laravel-go-passkeys/tags"><img src="https://img.shields.io/github/v/tag/WendellAdriel/laravel-go-passkeys?label=version&style=flat-square" alt="Version"></a>
     <a href="https://github.com/WendellAdriel/laravel-go-passkeys/blob/main/go.mod"><img src="https://img.shields.io/github/go-mod/go-version/WendellAdriel/laravel-go-passkeys?style=flat-square" alt="Go version"></a>
     <a href="https://github.com/WendellAdriel/laravel-go-passkeys/actions"><img alt="GitHub Workflow Status (main)" src="https://img.shields.io/github/actions/workflow/status/WendellAdriel/laravel-go-passkeys/checks.yml?branch=main&label=Checks&style=flat-square"></a>
     <a href="https://laravel-go-passkeys.wendelladriel.com"><img src="https://img.shields.io/badge/docs-website-blue?logo=readthedocs&style=flat-square" alt="Documentation"></a>
