@@ -80,6 +80,13 @@ func (p *Passkeys[U]) Store(r *web.Request, user *U, name string, credential jso
 		return nil, ErrAlreadyRegistered
 	}
 	if err := model.Create(r, &passkey); err != nil {
+		// Another request may have stored the same passkey since the check
+		// above, which the credential_id unique index refuses. This assumes no
+		// model.Created listener writes to another unique column.
+		if db.IsUniqueViolation(err) {
+			return nil, ErrAlreadyRegistered
+		}
+
 		return nil, err
 	}
 
