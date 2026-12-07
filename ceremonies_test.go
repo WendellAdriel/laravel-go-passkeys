@@ -220,13 +220,14 @@ func TestAPasskeyRegistersOnce(t *testing.T) {
 	client.AssertDatabaseCount("passkeys", 1)
 }
 
-func TestAPasskeyStoredByAConcurrentRequestRegistersOnce(t *testing.T) {
+func TestAPasskeyAConcurrentRequestStoredIsRefused(t *testing.T) {
 	client := newApp(t, ceremonyRoutes)
 	taylor := createUser(t, client, "taylor@example.com")
 	credential, _ := newAuthenticator(t).create(client.ActingAs(&taylor).Get("/register-options").JSON[json.RawMessage]())
 
 	// Another request stores the same passkey after Store checks for it and
-	// before Store inserts it.
+	// before Store inserts it. The trigger's row rolls back with the refused
+	// insert, so the table count shows nothing here.
 	_, err := db.Exec(client.Context(), `create trigger concurrent_registration before insert on passkeys
 		when new.name = 'Key'
 		begin
