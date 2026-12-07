@@ -2,6 +2,10 @@
 
 Here's an overview of the features in each release of the package.
 
+## 0.1.1
+
+* Refuse a passkey that a concurrent request already registered with "Unable to register this passkey." instead of a server error. Thanks to [@adrum](https://github.com/adrum) in [#1](https://github.com/WendellAdriel/laravel-go-passkeys/pull/1).
+
 ## 0.1.0
 
 * Initial release of Laravel Go Passkeys.
