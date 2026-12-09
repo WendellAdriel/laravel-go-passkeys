@@ -57,7 +57,9 @@ Each row belongs to a user through `user_id` and is deleted with its user. The t
 
 ## Preparing the user model
 
-The package reads a few fields from the user model by name:
+The package logs users in through the `auth.Session` guard, so the user model must implement `auth.Authenticatable`, as Laravel Go 0.3.0 requires for any login. The Laravel Go starter applications already do. See [Laravel Go's upgrade guide](https://laravel.com/go/docs/upgrading) if your model predates 0.3.0.
+
+The package also reads a few fields from the user model by name:
 
 | Field | Required | Used for |
 | --- | --- | --- |
