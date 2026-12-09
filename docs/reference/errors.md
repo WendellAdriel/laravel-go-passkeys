@@ -28,7 +28,7 @@ The package refuses a passkey with a `*passkeys.Error`. Passed to `web.Fail`, it
 | Status | Returned when |
 | --- | --- |
 | `401 Unauthorized` | A guest sends a JSON request to a route that needs a signed-in user. Browsers go to the route named `login` instead, when the application has one. |
-| `403 Forbidden` | A user deletes another user's passkey (`ErrNotOwner`). |
+| `403 Forbidden` | A user deletes another user's passkey (`ErrNotOwner`), or a `POST` or `DELETE` request fails Laravel Go's CSRF check. A CSRF failure carries the `X-CSRF-Error: token-mismatch` header. |
 | `404 Not Found` | The passkey to delete doesn't exist. |
 | `423 Locked` | The user hasn't [confirmed](../basics/confirming-identity.md) recently. The message is "Password confirmation required.". |
 | `429 Too Many Requests` | The client went over the [throttle](../advanced/routes.md#throttling). |
