@@ -2,6 +2,7 @@ package passkeys_test
 
 import (
 	"context"
+	"strconv"
 	"testing"
 	"time"
 
@@ -26,6 +27,22 @@ type User struct {
 	RememberToken *string   `json:"-"`
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
+}
+
+func (u User) AuthIdentifier() string {
+	return strconv.FormatInt(u.ID, 10)
+}
+
+func (u User) AuthPassword() string {
+	return u.Password
+}
+
+func (u User) AuthRememberToken() string {
+	if u.RememberToken == nil {
+		return ""
+	}
+
+	return *u.RememberToken
 }
 
 var createUsersTable = db.Migration{

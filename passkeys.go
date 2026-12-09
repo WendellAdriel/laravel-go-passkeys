@@ -17,13 +17,14 @@ import (
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/webauthn"
 	laravel "go.laravel.com"
+	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/routing"
 )
 
 // Passkeys registers, verifies, and deletes passkeys for users of type U.
 // Install it with laravel.Options.Packages and reach it with [From].
-type Passkeys[U any] struct {
+type Passkeys[U auth.Authenticatable] struct {
 	configure []func(cfg *Config[U])
 	config    Config[U]
 	webauthn  *webauthn.WebAuthn
@@ -32,13 +33,13 @@ type Passkeys[U any] struct {
 // New returns the package for users of type U, such as models.User. Each
 // configure function changes the settings that the package read from the
 // environment.
-func New[U any](configure ...func(cfg *Config[U])) *Passkeys[U] {
+func New[U auth.Authenticatable](configure ...func(cfg *Config[U])) *Passkeys[U] {
 	return &Passkeys[U]{configure: configure}
 }
 
 // From returns the Passkeys for users of type U installed on ctx's
 // application.
-func From[U any](ctx context.Context) *Passkeys[U] {
+func From[U auth.Authenticatable](ctx context.Context) *Passkeys[U] {
 	return laravel.ServicesOf[*Passkeys[U]](ctx)
 }
 

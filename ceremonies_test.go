@@ -432,3 +432,7 @@ func (m Member) PasskeyUsername() string    { return "member-" + strconv.FormatI
 func (m Member) PasskeyDisplayName() string { return "Member " + strconv.FormatInt(m.ID, 10) }
 
 func (Member) TableName() string { return "users" }
+
+func (m Member) AuthIdentifier() string  { return strconv.FormatInt(m.ID, 10) }
+func (Member) AuthPassword() string      { return "" }
+func (Member) AuthRememberToken() string { return "" }

@@ -57,7 +57,27 @@ Each row belongs to a user through `user_id` and is deleted with its user. The t
 
 ## Preparing the user model
 
-The package reads a few fields from the user model by name:
+The package logs users in through the `auth.Session` guard, so the user model must implement `auth.Authenticatable`, as Laravel Go 0.3.0 requires for any login. The Laravel Go starter applications already do. If your model predates 0.3.0, add the three methods with value receivers, as [Laravel Go's authentication guide](https://laravel.com/go/docs/authentication) shows:
+
+```go
+func (u User) AuthIdentifier() string {
+	return strconv.FormatInt(u.ID, 10)
+}
+
+func (u User) AuthPassword() string {
+	return u.Password
+}
+
+func (u User) AuthRememberToken() string {
+	if u.RememberToken == nil {
+		return ""
+	}
+
+	return *u.RememberToken
+}
+```
+
+The package also reads a few fields from the user model by name:
 
 | Field | Required | Used for |
 | --- | --- | --- |
@@ -68,11 +88,11 @@ The package reads a few fields from the user model by name:
 The account name is the `Email`, or the user's ID when it's empty. The display name is the `Name`, then the `Email`, then the ID. To choose the names yourself, add `PasskeyUsername` and `PasskeyDisplayName` methods to the model:
 
 ```go
-func (u *User) PasskeyUsername() string {
+func (u User) PasskeyUsername() string {
 	return u.Username
 }
 
-func (u *User) PasskeyDisplayName() string {
+func (u User) PasskeyDisplayName() string {
 	return u.FirstName + " " + u.LastName
 }
 ```

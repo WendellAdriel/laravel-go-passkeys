@@ -37,7 +37,7 @@ The browser and the database see no difference between the packages:
 
 | PHP | Go |
 | --- | --- |
-| `PasskeyUser` contract and `PasskeyAuthenticatable` trait | An integer `ID` field, with optional `PasskeyUsername` and `PasskeyDisplayName` methods |
+| `PasskeyUser` contract and `PasskeyAuthenticatable` trait | `auth.Authenticatable` and an integer `ID` field, with optional `PasskeyUsername` and `PasskeyDisplayName` methods |
 | `Passkeys::ignoreRoutes()` | `cfg.Routes = false` |
 | `Passkeys::authorizeLoginUsing(...)` | `cfg.AuthorizeLogin` |
 | `PasskeyLoginResponse` and the other response contracts | `cfg.LoginResponse`, `cfg.ConfirmationResponse`, `cfg.RegistrationResponse`, `cfg.DeletionResponse` |

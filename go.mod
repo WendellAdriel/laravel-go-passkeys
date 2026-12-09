@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	github.com/go-webauthn/webauthn v0.18.2
 	github.com/google/uuid v1.6.0
-	go.laravel.com v0.2.0
+	go.laravel.com v0.3.0
 )
 
 require (

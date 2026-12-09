@@ -59,9 +59,14 @@ func TestTheEnvironmentAndCodeChangeTheSettings(t *testing.T) {
 	}
 }
 
-func TestAMisconfigurationStopsTheApplication(t *testing.T) {
-	type NoID struct{ Email string }
+// NoID is a user type that logs in but has no integer ID for passkeys.
+type NoID struct{ Email string }
 
+func (u NoID) AuthIdentifier() string  { return u.Email }
+func (NoID) AuthPassword() string      { return "" }
+func (NoID) AuthRememberToken() string { return "" }
+
+func TestAMisconfigurationStopsTheApplication(t *testing.T) {
 	tests := map[string]struct {
 		packages []laravel.Package
 		env      map[string]string
