@@ -9,7 +9,7 @@
 
 A passkey is a key pair that the user's device creates for one website. The device keeps the private key behind Face ID, Touch ID, Windows Hello, a PIN, or a security key, and the website stores only the public key. To sign in, the device signs a challenge from the website, and the website checks the signature. The signature only verifies for the site the passkey was created for.
 
-Laravel Go Passkeys adds passkeys to a [Laravel Go](https://go.laravel.com) application. It ports Laravel's PHP [passkeys server](https://github.com/laravel/passkeys-server) and keeps its routes, responses, and stored data, so the [`@laravel/passkeys`](https://www.npmjs.com/package/@laravel/passkeys) JavaScript client works with either one.
+Passkeys for Laravel Go adds passkeys to a [Laravel Go](https://go.laravel.com) application. It ports Laravel's PHP [passkeys server](https://github.com/laravel/passkeys-server) and keeps its routes, responses, and stored data, so the [`@laravel/passkeys`](https://www.npmjs.com/package/@laravel/passkeys) JavaScript client works with either one.
 
 ## How it works
 
@@ -35,7 +35,7 @@ The package runs the WebAuthn checks with [go-webauthn](https://github.com/go-we
 
 ## Requirements
 
-Laravel Go Passkeys requires Go 1.27.4 or higher and Laravel Go 0.3.0 or higher. Your application needs:
+Passkeys for Laravel Go requires Go 1.27.4 or higher and Laravel Go 0.3.0 or higher. Your application needs:
 
 - A user model that implements `auth.Authenticatable` and has an integer `ID` field.
 - Sessions and the `auth.Session` guard for that model on the web middleware group, as the Laravel Go starter applications have.
