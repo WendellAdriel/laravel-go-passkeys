@@ -8,7 +8,7 @@
 
 ## Introduction
 
-Laravel Go Passkeys ports [laravel/passkeys-server](https://github.com/laravel/passkeys-server). This page maps the PHP package's configuration and API to their Go counterparts, for developers who know the PHP package or move an application between the two.
+Passkeys for Laravel Go ports [laravel/passkeys-server](https://github.com/laravel/passkeys-server). This page maps the PHP package's configuration and API to their Go counterparts, for developers who know the PHP package or move an application between the two.
 
 ## What stays the same
 

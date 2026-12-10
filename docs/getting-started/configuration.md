@@ -8,7 +8,7 @@
 
 ## Introduction
 
-Laravel Go Passkeys works without configuration. It binds passkeys to the host of `APP_URL`, accepts ceremonies from `APP_URL`, and signs user handles with `APP_KEY`. The environment variables below change those defaults for a deployment, and a configure function changes everything else in Go.
+Passkeys for Laravel Go works without configuration. It binds passkeys to the host of `APP_URL`, accepts ceremonies from `APP_URL`, and signs user handles with `APP_KEY`. The environment variables below change those defaults for a deployment, and a configure function changes everything else in Go.
 
 ## Environment variables
 

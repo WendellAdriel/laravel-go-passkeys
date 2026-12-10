@@ -1,7 +1,7 @@
 <div align="center">
-    <img src="https://github.com/WendellAdriel/laravel-go-passkeys/raw/main/docs/public/icon.png" alt="Laravel Go Passkeys" height="160"/>
+    <img src="https://github.com/WendellAdriel/laravel-go-passkeys/raw/main/docs/public/icon.png" alt="Passkeys for Laravel Go" height="160"/>
     <p>
-        <h1>Laravel Go Passkeys</h1>
+        <h1>Passkeys for Laravel Go</h1>
         Passkeys for Laravel Go
     </p>
 </div>
@@ -15,7 +15,7 @@
     <a href="LICENSE.md"><img src="https://img.shields.io/github/license/WendellAdriel/laravel-go-passkeys?style=flat-square" alt="License"></a>
 </p>
 
-Laravel Go Passkeys adds passwordless sign-in with passkeys (WebAuthn) to a [Laravel Go](https://go.laravel.com) application. It serves the same routes and responses as Laravel's PHP [passkeys server](https://github.com/laravel/passkeys-server), so the [`@laravel/passkeys`](https://www.npmjs.com/package/@laravel/passkeys) JavaScript client works with it unchanged.
+Passkeys for Laravel Go adds passwordless sign-in with passkeys (WebAuthn) to a [Laravel Go](https://go.laravel.com) application. It serves the same routes and responses as Laravel's PHP [passkeys server](https://github.com/laravel/passkeys-server), so the [`@laravel/passkeys`](https://www.npmjs.com/package/@laravel/passkeys) JavaScript client works with it unchanged.
 
 ## Installation
 
@@ -78,7 +78,7 @@ Please see the [changelog](https://laravel-go-passkeys.wendelladriel.com/getting
 
 ## Contributing
 
-Thank you for considering contributing to Laravel Go Passkeys! You can read the contribution guide [here](.github/CONTRIBUTING.md).
+Thank you for considering contributing to Passkeys for Laravel Go! You can read the contribution guide [here](.github/CONTRIBUTING.md).
 
 ## Security Vulnerabilities
 
@@ -93,4 +93,4 @@ Please review [our security policy](.github/SECURITY.md) on how to report securi
 
 ## License
 
-Laravel Go Passkeys is open-sourced software licensed under the [MIT license](LICENSE.md).
+Passkeys for Laravel Go is open-sourced software licensed under the [MIT license](LICENSE.md).

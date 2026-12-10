@@ -2,12 +2,12 @@
 layout: home
 
 hero:
-  name: Laravel Go Passkeys
-  text: Passkeys for Laravel Go
+  name: Passkeys for Laravel Go
+  text: Sign in without passwords
   tagline: Let your users sign in with Face ID, Touch ID, Windows Hello, or a security key, using the same JavaScript client as Laravel's PHP passkeys package.
   image:
     src: /hero.webp
-    alt: Laravel Go Passkeys
+    alt: Passkeys for Laravel Go
   actions:
     - theme: brand
       text: Get started

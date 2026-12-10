@@ -6,7 +6,7 @@ const siteUrl = 'https://laravel-go-passkeys.wendelladriel.com'
 const description = 'Passkeys for Laravel Go'
 
 export default defineConfig({
-  title: 'Laravel Go Passkeys',
+  title: 'Passkeys for Laravel Go',
   description,
   base,
   cleanUrls: true,
@@ -19,16 +19,16 @@ export default defineConfig({
     ['link', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap' }],
     ['meta', { name: 'theme-color', content: '#14332b' }],
     ['meta', { property: 'og:type', content: 'website' }],
-    ['meta', { property: 'og:title', content: 'Laravel Go Passkeys' }],
+    ['meta', { property: 'og:title', content: 'Passkeys for Laravel Go' }],
     ['meta', { property: 'og:description', content: description }],
     ['meta', { property: 'og:url', content: siteUrl }],
     ['meta', { property: 'og:image', content: `${siteUrl}/og.jpg` }],
     ['meta', { property: 'og:image:width', content: '1200' }],
     ['meta', { property: 'og:image:height', content: '630' }],
-    ['meta', { property: 'og:image:alt', content: 'Laravel Go Passkeys' }],
+    ['meta', { property: 'og:image:alt', content: 'Passkeys for Laravel Go' }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
     ['meta', { name: 'twitter:image', content: `${siteUrl}/og.jpg` }],
-    ['meta', { name: 'twitter:title', content: 'Laravel Go Passkeys' }],
+    ['meta', { name: 'twitter:title', content: 'Passkeys for Laravel Go' }],
     ['meta', { name: 'twitter:description', content: description }],
   ],
   markdown: {

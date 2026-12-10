@@ -13,7 +13,7 @@ Here's an overview of the features in each release of the package.
 
 ## 0.1.0
 
-* Initial release of Laravel Go Passkeys.
+* Initial release of Passkeys for Laravel Go.
 * Register, log in, confirm, and delete passkeys through the routes that the `@laravel/passkeys` client calls.
 * Require a recent confirmation to add or delete passkeys with the `RequireConfirmation` middleware, and mark users confirmed with `MarkConfirmed`.
 * Throttle the routes, replace their responses, and refuse logins with `AuthorizeLogin`.
