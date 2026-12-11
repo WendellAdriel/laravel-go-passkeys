@@ -7,11 +7,13 @@ on:
     paths:
       - docs/**
       - package.json
+      - package-lock.json
       - .github/workflows/docs.yml
   pull_request:
     paths:
       - docs/**
       - package.json
+      - package-lock.json
       - .github/workflows/docs.yml
   workflow_dispatch:
 
@@ -38,7 +40,7 @@ jobs:
           node-version: 24
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Configure Pages
         if: github.event_name != 'pull_request'
