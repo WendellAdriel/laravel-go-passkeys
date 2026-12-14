@@ -3,6 +3,7 @@ package passkeys
 import (
 	"context"
 	"encoding/json"
+	"errors"
 
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/protocol/webauthncose"
@@ -16,12 +17,19 @@ import (
 // registrationKey is the session key of the registration the browser runs.
 const registrationKey = "passkey.registration_options"
 
+// errNoUserHandleSecret is a registration without the secret that signs the
+// new passkey's user handle.
+var errNoUserHandleSecret = errors.New("passkeys have no user handle secret: set PASSKEYS_USER_HANDLE_SECRET or APP_KEY, such as with laravel key:generate")
+
 // RegistrationOptions returns the options the browser needs to create a
 // passkey for user, and remembers them in r's session for [Passkeys.Store].
 // The options exclude user's passkeys, so an authenticator can't register
 // twice, and ask for a discoverable passkey that verifies the user, signed
-// with ES256 or RS256.
+// with ES256 or RS256. It fails without [Config.UserHandleSecret].
 func (p *Passkeys[U]) RegistrationOptions(r *web.Request, user *U) (json.RawMessage, error) {
+	if p.config.UserHandleSecret == "" {
+		return nil, errNoUserHandleSecret
+	}
 	passkeys, err := p.List(r, user)
 	if err != nil {
 		return nil, err

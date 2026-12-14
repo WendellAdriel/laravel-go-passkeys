@@ -80,10 +80,6 @@ func TestAMisconfigurationStopsTheApplication(t *testing.T) {
 			packages: []laravel.Package{passkeys.New(func(cfg *passkeys.Config[User]) { cfg.AllowedOrigins = nil })},
 			want:     "PASSKEYS_ALLOWED_ORIGINS",
 		},
-		"no user handle secret": {
-			packages: []laravel.Package{passkeys.New(func(cfg *passkeys.Config[User]) { cfg.UserHandleSecret = "" })},
-			want:     "PASSKEYS_USER_HANDLE_SECRET",
-		},
 		"a timeout that isn't positive": {
 			packages: []laravel.Package{passkeys.New[User]()},
 			env:      map[string]string{"PASSKEYS_TIMEOUT": "0s"},
@@ -113,6 +109,19 @@ func TestAMisconfigurationStopsTheApplication(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestAnApplicationWithoutAKeyStarts(t *testing.T) {
+	// key:generate runs in the application it sets APP_KEY for.
+	env := config.NewEnv(map[string]string{"APP_URL": "https://example.test", "DATABASE_URL": "sqlite::memory:"})
+	opts := options()
+	opts.Config, opts.Env = config.FromEnv(env), env
+
+	app, err := laravel.New(opts)
+	if err != nil {
+		t.Fatalf("laravel.New without APP_KEY = %v, want an application that can run key:generate", err)
+	}
+	t.Cleanup(func() { _ = app.Close() })
 }
 
 func TestTheMigrationKeepsATableThePHPPackageCreated(t *testing.T) {

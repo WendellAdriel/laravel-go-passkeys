@@ -327,3 +327,13 @@ func TestResponsesCanBeReplaced(t *testing.T) {
 	}
 	acting.DeleteJSON("/user/passkeys/" + strconv.FormatInt(passkeys[0].ID, 10)).AssertNoContent()
 }
+
+func TestPasskeysCantBeAddedWithoutAUserHandleSecret(t *testing.T) {
+	client := newApp(t, unthrottled(func(cfg *passkeys.Config[User]) { cfg.UserHandleSecret = "" }))
+	user := createUser(t, client, "taylor@example.com")
+
+	res := confirmed(client).ActingAs(&user).GetJSON("/user/passkeys/options").AssertServerError()
+	if res.Cause == nil || !strings.Contains(res.Cause.Error(), "PASSKEYS_USER_HANDLE_SECRET") {
+		t.Errorf("the response was rendered from %v, want an error naming PASSKEYS_USER_HANDLE_SECRET", res.Cause)
+	}
+}
