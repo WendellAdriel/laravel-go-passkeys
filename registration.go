@@ -25,7 +25,7 @@ var errNoUserHandleSecret = errors.New("passkeys have no user handle secret: set
 // passkey for user, and remembers them in r's session for [Passkeys.Store].
 // The options exclude user's passkeys, so an authenticator can't register
 // twice, and ask for a discoverable passkey that verifies the user, signed
-// with ES256 or RS256.
+// with ES256 or RS256. It fails without [Config.UserHandleSecret].
 func (p *Passkeys[U]) RegistrationOptions(r *web.Request, user *U) (json.RawMessage, error) {
 	if p.config.UserHandleSecret == "" {
 		return nil, errNoUserHandleSecret
