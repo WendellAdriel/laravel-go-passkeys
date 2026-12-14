@@ -80,10 +80,6 @@ func TestAMisconfigurationStopsTheApplication(t *testing.T) {
 			packages: []laravel.Package{passkeys.New(func(cfg *passkeys.Config[User]) { cfg.AllowedOrigins = nil })},
 			want:     "PASSKEYS_ALLOWED_ORIGINS",
 		},
-		"no user handle secret": {
-			packages: []laravel.Package{passkeys.New(func(cfg *passkeys.Config[User]) { cfg.UserHandleSecret = "" })},
-			want:     "PASSKEYS_USER_HANDLE_SECRET",
-		},
 		"a timeout that isn't positive": {
 			packages: []laravel.Package{passkeys.New[User]()},
 			env:      map[string]string{"PASSKEYS_TIMEOUT": "0s"},

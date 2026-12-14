@@ -24,6 +24,8 @@ type Config[U any] struct {
 	AllowedOrigins []string
 	// UserHandleSecret signs the opaque user handles that new passkeys store.
 	// PASSKEYS_USER_HANDLE_SECRET sets it, and it is APP_KEY unless set.
+	// Without it the application still starts, so key:generate can set
+	// APP_KEY, but adding a passkey fails.
 	// Existing passkeys keep the handle they were registered with, so set it
 	// explicitly before you rotate APP_KEY to keep a user's handles the same.
 	UserHandleSecret string
@@ -80,15 +82,14 @@ func configFrom[U any](env *config.Env, app *config.Config) Config[U] {
 	}
 }
 
-// check reports the first setting that keeps passkeys from working.
+// check reports the first setting that keeps passkeys from working. It
+// leaves out UserHandleSecret, which only adding a passkey needs.
 func (c Config[U]) check() error {
 	switch {
 	case c.RelyingPartyID == "":
 		return errors.New("passkeys have no relying party ID: set PASSKEYS_RELYING_PARTY_ID or APP_URL")
 	case len(c.AllowedOrigins) == 0:
 		return errors.New("passkeys have no allowed origins: set PASSKEYS_ALLOWED_ORIGINS or APP_URL")
-	case c.UserHandleSecret == "":
-		return errors.New("passkeys have no user handle secret: set PASSKEYS_USER_HANDLE_SECRET or APP_KEY")
 	case c.Timeout <= 0:
 		return fmt.Errorf("the passkey timeout is %s: set PASSKEYS_TIMEOUT to a positive duration, such as 60s", c.Timeout)
 	}
