@@ -2,6 +2,10 @@
 
 Here's an overview of the features in each release of the package.
 
+## 0.2.1
+
+* Start the application without `PASSKEYS_USER_HANDLE_SECRET` or `APP_KEY`, so `laravel key:generate` can set `APP_KEY` in a new application. Adding a passkey still needs the secret and fails with an error that names both settings. See [#10](https://github.com/WendellAdriel/laravel-go-passkeys/pull/10).
+
 ## 0.2.0
 
 * Support Laravel Go 0.3.0, which is now the minimum version.
