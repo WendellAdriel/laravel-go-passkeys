@@ -111,6 +111,19 @@ func TestAMisconfigurationStopsTheApplication(t *testing.T) {
 	}
 }
 
+func TestAnApplicationWithoutAKeyStarts(t *testing.T) {
+	// key:generate runs in the application it sets APP_KEY for.
+	env := config.NewEnv(map[string]string{"APP_URL": "https://example.test", "DATABASE_URL": "sqlite::memory:"})
+	opts := options()
+	opts.Config, opts.Env = config.FromEnv(env), env
+
+	app, err := laravel.New(opts)
+	if err != nil {
+		t.Fatalf("laravel.New without APP_KEY = %v, want an application that can run key:generate", err)
+	}
+	t.Cleanup(func() { _ = app.Close() })
+}
+
 func TestTheMigrationKeepsATableThePHPPackageCreated(t *testing.T) {
 	phpMigration := db.Migration{
 		Name: "2025_06_01_120000_create_passkeys_table",

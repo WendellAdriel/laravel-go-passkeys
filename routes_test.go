@@ -328,20 +328,12 @@ func TestResponsesCanBeReplaced(t *testing.T) {
 	acting.DeleteJSON("/user/passkeys/" + strconv.FormatInt(passkeys[0].ID, 10)).AssertNoContent()
 }
 
-func TestAnApplicationWithoutAKeyStartsButCantAddPasskeys(t *testing.T) {
-	// key:generate runs in the application it sets APP_KEY for.
-	env := config.NewEnv(map[string]string{"APP_URL": "https://example.test", "DATABASE_URL": "sqlite::memory:"})
-	opts := options()
-	opts.Config, opts.Env = config.FromEnv(env), env
-	app, err := laravel.New(opts)
-	if err != nil {
-		t.Fatalf("laravel.New without APP_KEY = %v, want an application that can run key:generate", err)
-	}
-	t.Cleanup(func() { _ = app.Close() })
-
+func TestPasskeysCantBeAddedWithoutAUserHandleSecret(t *testing.T) {
 	client := newApp(t, unthrottled(func(cfg *passkeys.Config[User]) { cfg.UserHandleSecret = "" }))
 	user := createUser(t, client, "taylor@example.com")
-	confirmed(client).ActingAs(&user).GetJSON("/user/passkeys/options").
-		AssertServerError().
-		AssertSee("PASSKEYS_USER_HANDLE_SECRET")
+
+	res := confirmed(client).ActingAs(&user).GetJSON("/user/passkeys/options").AssertServerError()
+	if res.Cause == nil || !strings.Contains(res.Cause.Error(), "PASSKEYS_USER_HANDLE_SECRET") {
+		t.Errorf("the response was rendered from %v, want an error naming PASSKEYS_USER_HANDLE_SECRET", res.Cause)
+	}
 }
