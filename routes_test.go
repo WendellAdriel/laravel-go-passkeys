@@ -228,9 +228,9 @@ func TestABrowserThatStoresAPasskeyGoesBackWithAStatus(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	acting.From("https://example.test/settings").WithoutRedirects().
+	acting.From("http://example.com/settings").WithoutRedirects().
 		PostBody("/user/passkeys", "application/json", body).
-		AssertRedirect("https://example.test/settings").
+		AssertRedirect("http://example.com/settings").
 		AssertSessionHas("status", "passkey-registered")
 }
 
