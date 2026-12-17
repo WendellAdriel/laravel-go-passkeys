@@ -157,7 +157,7 @@ func TestRegisteringAPasskeyStoresItForTheUser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if stored.UserID != user.ID || stored.Name != "MacBook" || stored.CredentialID != encoded(soft.id) {
+	if stored.UserID != user.AuthIdentifier() || stored.Name != "MacBook" || stored.CredentialID != encoded(soft.id) {
 		t.Errorf("stored %+v", stored)
 	}
 	if stored.Authenticator() != "Apple Passwords" || string(stored.Credential.V.UserHandle) != string(soft.userHandle) {

@@ -53,7 +53,7 @@ The package adds a migration that creates the `passkeys` table. Run it with your
 laravel migrate
 ```
 
-Each row belongs to a user through `user_id` and is deleted with its user. The table name of the user model decides which table `user_id` references.
+Each row belongs to a user through `user_id` and is deleted with its user. The table name of the user model decides which table `user_id` references, and its `ID` field decides the column type, as Laravel's `foreignIdFor` does: a big integer for an integer ID, a UUID column for a `uuid.UUID` or a string tagged `db:",uuid"`, a ULID column for a string tagged `db:",ulid"`, and a string for any other text.
 
 ## Preparing the user model
 
@@ -81,7 +81,7 @@ The package also reads a few fields from the user model by name:
 
 | Field | Required | Used for |
 | --- | --- | --- |
-| `ID` | Yes | The integer key passkeys belong to. |
+| `ID` | Yes | The key passkeys belong to: an integer, a string, or a `uuid.UUID`. |
 | `Email` | No | The account name the device shows. |
 | `Name` | No | The display name the device shows. |
 

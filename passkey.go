@@ -9,8 +9,10 @@ import (
 
 // Passkey is a passkey that a user registered, stored in the passkeys table.
 type Passkey struct {
-	ID           int64               `json:"id"`
-	UserID       int64               `json:"user_id"`
+	ID int64 `json:"id"`
+	// UserID is the ID of the user the passkey belongs to, as text: an
+	// integer ID in base 10, or a text key, such as a UUID or a ULID.
+	UserID       string              `json:"user_id"`
 	Name         string              `json:"name"`
 	CredentialID string              `json:"credential_id"`
 	Credential   db.JSON[Credential] `json:"-"`

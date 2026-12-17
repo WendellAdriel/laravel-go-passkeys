@@ -59,7 +59,7 @@ func TestTheEnvironmentAndCodeChangeTheSettings(t *testing.T) {
 	}
 }
 
-// NoID is a user type that logs in but has no integer ID for passkeys.
+// NoID is a user type that logs in but has no ID for passkeys.
 type NoID struct{ Email string }
 
 func (u NoID) AuthIdentifier() string  { return u.Email }
@@ -90,9 +90,9 @@ func TestAMisconfigurationStopsTheApplication(t *testing.T) {
 			env:      map[string]string{"PASSKEYS_TIMEOUT": "soon"},
 			want:     "PASSKEYS_TIMEOUT",
 		},
-		"a user without an integer ID": {
+		"a user without an ID": {
 			packages: []laravel.Package{passkeys.New[NoID]()},
-			want:     "ID field of type int64",
+			want:     "an ID field of an integer, string or UUID type",
 		},
 	}
 	for name, test := range tests {
@@ -155,11 +155,11 @@ func TestPasskeysDisappearWithTheirUser(t *testing.T) {
 	if err := model.Create(ctx, &user); err != nil {
 		t.Fatal(err)
 	}
-	passkey := passkeys.Passkey{UserID: user.ID, Name: "MacBook", CredentialID: "abc", Credential: db.NewJSON(credential("abc"))}
+	passkey := passkeys.Passkey{UserID: user.AuthIdentifier(), Name: "MacBook", CredentialID: "abc", Credential: db.NewJSON(credential("abc"))}
 	if err := model.Create(ctx, &passkey); err != nil {
 		t.Fatal(err)
 	}
-	duplicate := passkeys.Passkey{UserID: user.ID, Name: "Copy", CredentialID: "abc", Credential: db.NewJSON(credential("abc"))}
+	duplicate := passkeys.Passkey{UserID: user.AuthIdentifier(), Name: "Copy", CredentialID: "abc", Credential: db.NewJSON(credential("abc"))}
 	if err := model.Create(ctx, &duplicate); err == nil {
 		t.Error("created a second passkey with the same credential ID")
 	}

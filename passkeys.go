@@ -59,7 +59,8 @@ func (p *Passkeys[U]) Register(app *laravel.Registrar) error {
 	p.webauthn = relyingParty
 
 	app.Services(p)
-	app.Migrations(migration(tableOf[U]()))
+	key, _ := userKeyOf[U]() // check reported an error already
+	app.Migrations(migration(tableOf[U](), key))
 	if p.config.Routes {
 		app.Web(func(route *routing.Router, _ *config.Config) { p.Routes(route) })
 	}

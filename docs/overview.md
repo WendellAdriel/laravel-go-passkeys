@@ -37,6 +37,6 @@ The package runs the WebAuthn checks with [go-webauthn](https://github.com/go-we
 
 Passkeys for Laravel Go requires Go 1.27.5 or higher and Laravel Go 0.3.0 or higher. Your application needs:
 
-- A user model that implements `auth.Authenticatable` and has an integer `ID` field.
+- A user model that implements `auth.Authenticatable` and has an `ID` field: an integer, or text such as a UUID or a ULID.
 - Sessions and the `auth.Session` guard for that model on the web middleware group, as the Laravel Go starter applications have.
 - An HTTPS `APP_URL` in production. Browsers allow passkeys over plain HTTP only on `localhost`.
