@@ -33,11 +33,8 @@ func keyText(id reflect.Value) string {
 	case id.Kind() == reflect.String:
 		return id.String()
 	}
-	if stringer, ok := id.Interface().(fmt.Stringer); ok {
-		return stringer.String()
-	}
 
-	return fmt.Sprint(id.Interface())
+	return id.Interface().(fmt.Stringer).String() // a uuid.UUID, the only other key type check allows
 }
 
 // username returns the account name authenticators show under the display
