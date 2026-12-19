@@ -43,7 +43,7 @@ func Show(r *web.Request) *web.Response {
 }
 ```
 
-`List` returns the passkeys in the order they were added. A `Passkey` encodes to JSON without its credential. Its `user_id` is text, so it holds an integer ID, a UUID, or a ULID alike:
+`List` returns the passkeys in the order they were added. A `Passkey` encodes to JSON without its credential. Its `UserID` is a string, so it holds an integer ID, a UUID, or a ULID alike. An integer ID appears in base 10, so `user_id` is `"1"` in JSON where the PHP package sends `1`:
 
 ```json
 {

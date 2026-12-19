@@ -53,7 +53,7 @@ The package adds a migration that creates the `passkeys` table. Run it with your
 laravel migrate
 ```
 
-Each row belongs to a user through `user_id` and is deleted with its user. The table name of the user model decides which table `user_id` references, and its `ID` field decides the column type, as Laravel's `foreignIdFor` does: a big integer for an integer ID, a UUID column for a `uuid.UUID` or a string tagged `db:",uuid"`, a ULID column for a string tagged `db:",ulid"`, and a string for any other text.
+Each row belongs to a user through `user_id` and is deleted with its user. The table name of the user model decides which table `user_id` references. Its `ID` field decides the column type: a big integer for an integer ID, a UUID column for a `uuid.UUID` or a string tagged `db:",uuid"`, a ULID column for a string tagged `db:",ulid"`, and a string column for any other text. Laravel's `foreignIdFor` picks the same types, except that it makes a UUID column for any other text too, which PostgreSQL refuses for keys that aren't UUIDs.
 
 ## Preparing the user model
 
