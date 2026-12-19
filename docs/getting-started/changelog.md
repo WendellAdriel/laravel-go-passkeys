@@ -2,6 +2,11 @@
 
 Here's an overview of the features in each release of the package.
 
+## 0.3.0
+
+* Support users whose `ID` is text, such as a UUID or a ULID. The `passkeys` table's `user_id` column follows the type of the user model's `ID`. See [Running the migration](installation.md#running-the-migration). Thanks to [@adrum](https://github.com/adrum) in [#12](https://github.com/WendellAdriel/laravel-go-passkeys/pull/12).
+* **Breaking:** `Passkey.UserID` is a `string` instead of an `int64`, so it holds any kind of ID. An integer ID appears in base 10, so a `Passkey` encodes `user_id` as `"1"` instead of `1` in JSON. See [Listing a user's passkeys](../basics/managing-passkeys.md#listing-a-user-s-passkeys). The `passkeys` table and user handles of integer IDs don't change, so existing passkeys keep working.
+
 ## 0.2.1
 
 * Start the application without `PASSKEYS_USER_HANDLE_SECRET` or `APP_KEY`, so `laravel key:generate` can set `APP_KEY` in a new application. Adding a passkey still needs the secret and fails with an error that names both settings. See [#10](https://github.com/WendellAdriel/laravel-go-passkeys/pull/10).
