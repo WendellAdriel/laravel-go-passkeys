@@ -1,6 +1,9 @@
 package passkeys_test
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -129,8 +132,10 @@ func TestRegistrationOptionsDescribeTheUserAndExcludeTheirPasskeys(t *testing.T)
 	if options.RP.ID != "example.test" || options.User.Name != "taylor@example.com" || options.User.DisplayName != "Taylor" {
 		t.Errorf("rp %+v, user %+v", options.RP, options.User)
 	}
-	if handle := decoded(t, options.User.ID); len(handle) != 64 {
-		t.Errorf("the user handle %q isn't a hex SHA-256 HMAC", handle)
+	mac := hmac.New(sha256.New, []byte(passkeys.From[User](client.Context()).Config().UserHandleSecret))
+	mac.Write([]byte("users|" + user.AuthIdentifier()))
+	if handle, want := string(decoded(t, options.User.ID)), hex.EncodeToString(mac.Sum(nil)); handle != want {
+		t.Errorf("the user handle is %q, want %q, the PHP package's HMAC of the table and ID", handle, want)
 	}
 	if len(options.PubKeyCredParams) != 2 || options.PubKeyCredParams[0].Alg != -7 || options.PubKeyCredParams[1].Alg != -257 {
 		t.Errorf("algorithms %+v, want ES256 then RS256", options.PubKeyCredParams)
