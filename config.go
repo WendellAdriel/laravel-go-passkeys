@@ -97,20 +97,14 @@ func (c Config[U]) check() error {
 	return checkUserType[U]()
 }
 
-// checkUserType reports whether U has the integer ID that passkeys belong to.
+// checkUserType reports whether U has an ID that passkeys can belong to: an
+// integer, or text, such as a UUID or a ULID.
 func checkUserType[U any]() error {
-	t := reflect.TypeFor[U]()
-	if t.Kind() == reflect.Struct {
-		if id, ok := t.FieldByName("ID"); ok && isInteger(id.Type.Kind()) {
-			return nil
-		}
+	if _, err := userKeyOf[U](); err != nil {
+		return fmt.Errorf("passkeys belong to users by their ID: give %s an ID field of an integer, string or UUID type: %w", reflect.TypeFor[U](), err)
 	}
 
-	return fmt.Errorf("passkeys belong to users by an integer ID: give %s an ID field of type int64", t)
-}
-
-func isInteger(kind reflect.Kind) bool {
-	return kind >= reflect.Int && kind <= reflect.Uint64
+	return nil
 }
 
 func hostOf(rawURL string) string {

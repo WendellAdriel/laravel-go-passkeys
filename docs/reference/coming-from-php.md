@@ -37,7 +37,7 @@ The browser and the database see no difference between the packages:
 
 | PHP | Go |
 | --- | --- |
-| `PasskeyUser` contract and `PasskeyAuthenticatable` trait | `auth.Authenticatable` and an integer `ID` field, with optional `PasskeyUsername` and `PasskeyDisplayName` methods |
+| `PasskeyUser` contract and `PasskeyAuthenticatable` trait | `auth.Authenticatable` and an integer or text `ID` field, with optional `PasskeyUsername` and `PasskeyDisplayName` methods |
 | `Passkeys::ignoreRoutes()` | `cfg.Routes = false` |
 | `Passkeys::authorizeLoginUsing(...)` | `cfg.AuthorizeLogin` |
 | `PasskeyLoginResponse` and the other response contracts | `cfg.LoginResponse`, `cfg.ConfirmationResponse`, `cfg.RegistrationResponse`, `cfg.DeletionResponse` |
@@ -51,3 +51,4 @@ The browser and the database see no difference between the packages:
 - A custom passkey model. The PHP package's `usePasskeyModel` swaps the Eloquent model. In Go, the `Passkey` struct is fixed, and your own code reads extra columns with the model package.
 - A guard setting. The routes use the `auth.Session` guard of the user model the package was installed with.
 - A relying party name. Devices show the relying party ID as the name, as they do with the PHP package.
+- A numeric `user_id`. `Passkey.UserID` is a string for every kind of user ID, so a passkey from `List` encodes an integer ID as `"1"` in JSON, where the PHP package sends `1`.

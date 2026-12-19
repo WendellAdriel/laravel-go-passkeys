@@ -5,20 +5,36 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"reflect"
 	"strconv"
 
 	"github.com/go-webauthn/webauthn/webauthn"
+	"go.laravel.com/model"
 )
 
-// userID returns user's ID, which Register checked is an integer.
-func userID[U any](user *U) int64 {
-	id := reflect.ValueOf(user).Elem().FieldByName("ID")
-	if id.CanInt() {
-		return id.Int()
+// userID returns user's ID as text, as passkeys hold it: an integer in
+// base 10, or a text key, such as a UUID or a ULID, as it is.
+func userID[U any](user *U) string {
+	field, err := model.KeyField(reflect.TypeFor[U]())
+	if err != nil {
+		return ""
 	}
 
-	return int64(id.Uint()) //nolint:gosec // IDs fit in the passkeys table's integer user_id.
+	return keyText(reflect.ValueOf(user).Elem().FieldByIndex(field.Index))
+}
+
+func keyText(id reflect.Value) string {
+	switch {
+	case id.CanInt():
+		return strconv.FormatInt(id.Int(), 10)
+	case id.CanUint():
+		return strconv.FormatUint(id.Uint(), 10)
+	case id.Kind() == reflect.String:
+		return id.String()
+	}
+
+	return id.Interface().(fmt.Stringer).String() // a uuid.UUID, the only other key type check allows
 }
 
 // username returns the account name authenticators show under the display
@@ -28,7 +44,7 @@ func username[U any](user *U) string {
 		return named.PasskeyUsername()
 	}
 
-	return cmp.Or(stringField(user, "Email"), strconv.FormatInt(userID(user), 10))
+	return cmp.Or(stringField(user, "Email"), userID(user))
 }
 
 // displayName returns the name authenticators show for user's account: its
@@ -38,7 +54,7 @@ func displayName[U any](user *U) string {
 		return named.PasskeyDisplayName()
 	}
 
-	return cmp.Or(stringField(user, "Name"), stringField(user, "Email"), strconv.FormatInt(userID(user), 10))
+	return cmp.Or(stringField(user, "Name"), stringField(user, "Email"), userID(user))
 }
 
 func stringField[U any](user *U, name string) string {
@@ -56,7 +72,7 @@ func stringField[U any](user *U, name string) string {
 // bytes.
 func (p *Passkeys[U]) userHandle(user *U) []byte {
 	mac := hmac.New(sha256.New, []byte(p.config.UserHandleSecret))
-	mac.Write([]byte(tableOf[U]() + "|" + strconv.FormatInt(userID(user), 10)))
+	mac.Write([]byte(tableOf[U]() + "|" + userID(user)))
 
 	return []byte(hex.EncodeToString(mac.Sum(nil)))
 }
