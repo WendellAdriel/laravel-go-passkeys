@@ -2,16 +2,23 @@ package passkeys_test
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"strings"
 	"testing"
 	"time"
+	"uuid"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
+	"go.laravel.com/db/sqlite"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"go.laravel.com/schema"
+	"go.laravel.com/session"
 
 	passkeys "github.com/WendellAdriel/laravel-go-passkeys"
 )
@@ -169,6 +176,114 @@ func TestPasskeysDisappearWithTheirUser(t *testing.T) {
 	}
 	client.AssertDatabaseEmpty("passkeys")
 }
+
+func TestUsersWithTextIDsRegisterAndLogInWithPasskeys(t *testing.T) {
+	t.Run("a string tagged uuid", testTextIDs[StringUUIDUser](func(table *schema.Blueprint) { table.UUID("id").Primary() }))
+	t.Run("a uuid.UUID", testTextIDs[UUIDUser](func(table *schema.Blueprint) { table.UUID("id").Primary() }))
+	t.Run("a string tagged ulid", testTextIDs[ULIDUser](func(table *schema.Blueprint) { table.ULID("id").Primary() }))
+}
+
+// testTextIDs registers, lists, logs in with, and deletes with its user a
+// passkey of a U, whose users table has the id column that key adds.
+func testTextIDs[U auth.Authenticatable](key func(table *schema.Blueprint)) func(t *testing.T) {
+	return func(t *testing.T) {
+		usersTable := db.Migration{
+			Name: "0001_01_01_000000_create_users_table",
+			Run: func(ctx context.Context) error {
+				if err := schema.Create(ctx, "users", key); err != nil {
+					return err
+				}
+
+				return session.CreateTable(ctx)
+			},
+		}
+		client := laraveltest.New(t, laravel.Options{
+			Drivers:    []db.Driver{sqlite.Driver},
+			Migrations: []db.Migration{usersTable},
+			Packages:   []laravel.Package{passkeys.New(func(cfg *passkeys.Config[U]) { cfg.Throttle = nil })},
+			Middleware: func(m *laravel.Middleware, _ *config.Config) { m.Web.Append(auth.Session[U]{}) },
+		},
+			laraveltest.Env(map[string]string{"APP_URL": "https://example.test", "DATABASE_URL": "sqlite::memory:"}),
+			laraveltest.RefreshDatabase,
+		)
+		ctx := client.Context()
+
+		columns, err := schema.Columns(ctx, "passkeys")
+		if err != nil {
+			t.Fatal(err)
+		}
+		userIDType := ""
+		for _, column := range columns {
+			if column.Name == "user_id" {
+				userIDType = strings.ToLower(column.Type)
+			}
+		}
+		if userIDType == "" || strings.Contains(userIDType, "int") {
+			t.Errorf("user_id is %q, want a text column for text IDs", userIDType)
+		}
+
+		var user U
+		if err := model.Create(ctx, &user); err != nil {
+			t.Fatal(err)
+		}
+		device := newAuthenticator(t)
+		acting := confirmed(client).ActingAs(&user)
+		created, soft := device.create(optionsOf(acting.GetJSON("/user/passkeys/options")))
+		acting.PostJSON("/user/passkeys", map[string]any{"name": "MacBook", "credential": created}).AssertOK()
+
+		mac := hmac.New(sha256.New, []byte(passkeys.From[U](ctx).Config().UserHandleSecret))
+		mac.Write([]byte("users|" + user.AuthIdentifier()))
+		if handle, want := string(soft.userHandle), hex.EncodeToString(mac.Sum(nil)); handle != want {
+			t.Errorf("the user handle is %q, want %q, the PHP package's HMAC of the table and ID", handle, want)
+		}
+
+		list, err := passkeys.From[U](ctx).List(ctx, &user)
+		if err != nil || len(list) != 1 || list[0].UserID != user.AuthIdentifier() {
+			t.Fatalf("List = %+v, %v, want one passkey of user %q", list, err, user.AuthIdentifier())
+		}
+
+		guest := client.NewBrowser()
+		assertion := device.sign(optionsOf(guest.GetJSON("/passkeys/login/options")), soft)
+		guest.PostJSON("/passkeys/login", map[string]any{"credential": assertion}).
+			AssertOK().
+			AssertAuthenticatedAs(&user)
+
+		if err := model.Delete(ctx, &user); err != nil {
+			t.Fatal(err)
+		}
+		client.AssertDatabaseEmpty("passkeys")
+	}
+}
+
+// StringUUIDUser is a user whose ID is a UUID in a string.
+type StringUUIDUser struct {
+	ID string `db:",uuid"`
+}
+
+func (StringUUIDUser) TableName() string         { return "users" }
+func (u StringUUIDUser) AuthIdentifier() string  { return u.ID }
+func (StringUUIDUser) AuthPassword() string      { return "" }
+func (StringUUIDUser) AuthRememberToken() string { return "" }
+
+// UUIDUser is a user whose ID is a uuid.UUID.
+type UUIDUser struct {
+	ID uuid.UUID
+}
+
+func (UUIDUser) TableName() string         { return "users" }
+func (u UUIDUser) AuthIdentifier() string  { return u.ID.String() }
+func (UUIDUser) AuthPassword() string      { return "" }
+func (UUIDUser) AuthRememberToken() string { return "" }
+
+// ULIDUser is a user whose ID is a ULID.
+type ULIDUser struct {
+	ID string `db:",ulid"`
+}
+
+func (ULIDUser) TableName() string         { return "users" }
+func (u ULIDUser) AuthIdentifier() string  { return u.ID }
+func (ULIDUser) AuthPassword() string      { return "" }
+func (ULIDUser) AuthRememberToken() string { return "" }
 
 // credential returns a stored credential with id.
 func credential(id string) passkeys.Credential {
