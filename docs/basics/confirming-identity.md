@@ -15,7 +15,7 @@ Adding or deleting a passkey changes how someone gets into the account, so the p
 { "message": "Password confirmation required." }
 ```
 
-Laravel's `password.confirm` middleware works the same way. Laravel Go has no such middleware, so the package includes one, and it keeps the confirmation time in the same session key, `auth.password_confirmed_at`.
+Laravel Go 0.6.0 and higher has its own password confirmation, `auth.ConfirmPassword` and `auth.RequirePassword`. The package keeps the confirmation time in the same session key, `auth.password_confirmed_at`, and in the same format, a `time.Time`. A confirmation with either one counts for both.
 
 ## Confirming with a passkey
 
@@ -31,7 +31,7 @@ The device offers only the signed-in user's passkeys, and a passkey of anyone el
 
 ## Confirming with a password
 
-A user without a passkey confirms with their password. Check it in your own handler and call `MarkConfirmed`:
+A user without a passkey confirms with their password. On Laravel Go 0.6.0 and higher, `auth.ConfirmPassword` checks it and records the confirmation. On earlier versions, check it in your own handler and call `MarkConfirmed`:
 
 ```go
 type ConfirmPasswordForm struct {

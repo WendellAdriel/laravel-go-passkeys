@@ -2,6 +2,11 @@
 
 Here's an overview of the features in each release of the package.
 
+## 0.3.1
+
+* Share confirmations with Laravel Go's own password confirmation, added in Laravel Go 0.6.0. A user who confirms with `auth.ConfirmPassword` can add and delete passkeys, and a passkey confirmation or `MarkConfirmed` satisfies `auth.RequirePassword`. Before, each one ignored the other's confirmation and answered `423 Locked`. See [Confirming identity](../basics/confirming-identity.md).
+* The `auth.password_confirmed_at` session key now holds a `time.Time` instead of a Unix timestamp. Confirmations saved before the upgrade stop counting, so those users confirm once more. If your code or tests write an integer to that key, write a `time.Time` or call `MarkConfirmed` instead.
+
 ## 0.3.0
 
 * Support users whose `ID` is text, such as a UUID or a ULID. The `passkeys` table's `user_id` column follows the type of the user model's `ID`. See [Running the migration](installation.md#running-the-migration). Thanks to [@adrum](https://github.com/adrum) in [#12](https://github.com/WendellAdriel/laravel-go-passkeys/pull/12).
