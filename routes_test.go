@@ -27,7 +27,7 @@ func unthrottled(configure ...func(cfg *passkeys.Config[User])) laraveltest.Opti
 
 // confirmed starts client's session as one whose user confirmed who they are.
 func confirmed(client *laraveltest.Client) *laraveltest.Client {
-	return client.WithSession(map[string]any{"auth.password_confirmed_at": client.Now().Unix()})
+	return client.WithSession(map[string]any{"auth.password_confirmed_at": client.Now().UTC()})
 }
 
 // optionsOf reads the ceremony options of a response from the package's routes.
@@ -132,6 +132,35 @@ func TestManagingPasskeysNeedsARecentConfirmation(t *testing.T) {
 	browser.GetJSON("/user/passkeys/options").AssertOK()
 	browser.Travel(time.Second)
 	browser.GetJSON("/user/passkeys/options").AssertStatus(http.StatusLocked)
+}
+
+// auth.ConfirmPassword and auth.RequirePassword need a newer Laravel Go than the
+// package does, so these tests check the time.Time that both keep in the session.
+func TestAConfirmationFromAuthConfirmPasswordLetsTheUserManagePasskeys(t *testing.T) {
+	client := newApp(t, unthrottled())
+	user := createUser(t, client, "taylor@example.com")
+
+	client.WithSession(map[string]any{"auth.password_confirmed_at": client.Now().UTC()}).ActingAs(&user).
+		GetJSON("/user/passkeys/options").
+		AssertOK()
+}
+
+func TestMarkConfirmedStoresTheTimeThatAuthRequirePasswordReads(t *testing.T) {
+	confirm := laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+		options.Routes.Web = func(route *routing.Router, _ *config.Config) {
+			route.Post("/confirm-password", func(r *web.Request) *web.Response {
+				passkeys.MarkConfirmed(r)
+
+				return web.NoContent()
+			})
+		}
+	})
+	client := newApp(t, confirm)
+	client.FreezeSecond()
+
+	client.PostJSON("/confirm-password", nil).
+		AssertNoContent().
+		AssertSessionWhere("auth.password_confirmed_at", func(at time.Time) bool { return at.Equal(client.Now()) })
 }
 
 func TestABrowserThatMustConfirmGoesToTheConfirmationPage(t *testing.T) {

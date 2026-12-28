@@ -11,7 +11,7 @@ import (
 
 const (
 	// confirmedKey is the session key of when the user last confirmed who
-	// they are, the same key as Laravel's password confirmation.
+	// they are. It holds a [time.Time], as auth.ConfirmPassword stores it.
 	confirmedKey = "auth.password_confirmed_at"
 	// intendedKey is the session key of the page the user tried to visit,
 	// the same key package auth uses.
@@ -39,7 +39,7 @@ func (m RequireConfirmation) Handle(r *web.Request, next web.Next) *web.Response
 	if timeout <= 0 {
 		timeout = 3 * time.Hour
 	}
-	if confirmedAt, ok := r.Session().Value[int64](confirmedKey); ok && date.Now(r).Unix()-confirmedAt <= int64(timeout/time.Second) {
+	if confirmedAt, ok := r.Session().Value[time.Time](confirmedKey); ok && date.Now(r).Sub(confirmedAt) <= timeout {
 		return next(r)
 	}
 
@@ -71,7 +71,7 @@ func returnURL(r *web.Request) string {
 // after checking their password, so [RequireConfirmation] lets them through.
 // A passkey confirmation calls it already.
 func MarkConfirmed(r *web.Request) {
-	r.Session().Put(confirmedKey, date.Now(r).Unix())
+	r.Session().Put(confirmedKey, date.Now(r).UTC())
 }
 
 // intended takes the page the user tried to visit from the session, or
